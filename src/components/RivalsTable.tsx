@@ -39,7 +39,7 @@ const RivalsTable: React.FC<RivalsTableProps> = ({ rivals }) => {
                             src={rival.shieldUrl}
                             alt={`Escudo de ${rival.nombre}`}
                             loading="lazy"
-                            onError={(event) => { event.currentTarget.src = '/assets/escudos/placeholder.png'; }}
+                            onError={(event) => { event.currentTarget.style.visibility = 'hidden'; }}
                         />
                         <span className="rival-card__played"><strong>{rival.stats.played}</strong> PJ</span>
                     </div>

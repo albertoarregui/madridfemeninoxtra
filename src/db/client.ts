@@ -12,9 +12,35 @@ const globalForDb = globalThis as unknown as {
 
 const STATIC_DB_READ_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const DYNAMIC_DB_READ_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const DB_CACHE_VERSION = 'v9';
+const DB_CACHE_VERSION = 'v10';
 const MVP_DB_CACHE_VERSION = 'v2';
 const MVP_READ_TAG = tableCacheTag('mvp');
+
+type LecturaCacheada = {
+    columns: string[];
+    columnTypes: string[];
+    values: unknown[][];
+    rowsAffected: number;
+    lastInsertRowid: unknown;
+};
+
+const lecturasExpandidas = new WeakMap<LecturaCacheada, any>();
+
+function expandirLectura(lectura: LecturaCacheada) {
+    let resultado = lecturasExpandidas.get(lectura);
+    if (!resultado) {
+        const { values, ...resto } = lectura;
+        resultado = {
+            ...resto,
+            rows: values.map((row) => Object.fromEntries([
+                ...lectura.columns.map((column, index) => [column, row[index]] as const),
+                ...lectura.columns.map((_, index) => [String(index), row[index]] as const),
+            ])),
+        };
+        lecturasExpandidas.set(lectura, resultado);
+    }
+    return resultado;
+}
 
 const DYNAMIC_READ_TAGS = new Set([
     tableCacheTag('partidos'),
@@ -195,19 +221,17 @@ function withReadCache(client: Client, database: string, forceRefresh = false): 
                 const key = `turso:${cacheVersion}:${database}:${normalizedSql}:${JSON.stringify(stableValue(args))}`;
                 const ttlMs = readCacheTtlMs(tags);
 
-                return cached(key, ttlMs, async () => {
+                const lectura = await cached<LecturaCacheada>(key, ttlMs, async () => {
                     const result = await run();
                     return {
                         columns: [...result.columns],
                         columnTypes: [...result.columnTypes],
-                        rows: result.rows.map((row) => Object.fromEntries([
-                            ...result.columns.map((column, index) => [column, row[index]] as const),
-                            ...result.columns.map((_, index) => [String(index), row[index]] as const),
-                        ])),
+                        values: result.rows.map((row) => result.columns.map((_, index) => row[index])),
                         rowsAffected: result.rowsAffected,
                         lastInsertRowid: result.lastInsertRowid,
-                    } as any;
+                    };
                 }, { tags, forceRefresh });
+                return expandirLectura(lectura);
             };
         },
     });

@@ -43,8 +43,6 @@ interface Card {
     order: number;
 }
 
-const PLACEHOLDER = "/assets/jugadoras-perfil/placeholder.png";
-
 const squad: Card[] = players
     .filter((p: any) =>
         latestSeason &&
@@ -56,7 +54,7 @@ const squad: Card[] = players
         id: String(p.id_jugadora),
         nombre: p.nombre,
         href: `/jugadoras/${p.slug}`,
-        photo: p.imageUrl || PLACEHOLDER,
+        photo: p.imageUrl || "",
         dorsal: p.season_info[latestSeason!].dorsal,
         posicion: p.posicion || "",
         news: playerNewsByRef.get(String(p.id_jugadora)) || [],
@@ -111,15 +109,17 @@ const formatDate = (d: string) =>
                             <div class="jug-inner">
                                 <a class="jug-head" href={c.href}>
                                     <span class="jug-photo">
-                                        <img
-                                            src={c.photo}
-                                            alt={c.nombre}
-                                            loading="lazy"
-                                            decoding="async"
-                                            width="66"
-                                            height="66"
-                                            onerror={`this.src='${PLACEHOLDER}'`}
-                                        />
+                                        {c.photo && (
+                                            <img
+                                                src={c.photo}
+                                                alt={c.nombre}
+                                                loading="lazy"
+                                                decoding="async"
+                                                width="66"
+                                                height="66"
+                                                onerror="this.onerror=null;this.style.visibility='hidden'"
+                                            />
+                                        )}
                                     </span>
                                     <span class="jug-head-text">
                                         <span class="jug-eyebrow">

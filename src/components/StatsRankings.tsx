@@ -676,7 +676,7 @@ export default function StatsRankings({
                                 <div className="flex flex-col items-center mb-4">
                                     <div className="podium-img-wrapper">
                                         <a href={`/jugadoras/${podium[1].slug}`}>
-                                            <img src={playerImageMap[podium[1].slug] || "/assets/jugadoras/placeholder.png"} alt={podium[1].nombre} width={200} height={267} loading="lazy" decoding="async" className="w-full h-full object-cover object-top" />
+                                            <img src={playerImageMap[podium[1].slug]} alt={podium[1].nombre} width={200} height={267} loading="lazy" decoding="async" className="w-full h-full object-cover object-top" />
                                         </a>
                                     </div>
                                     <div className="text-center mt-4 podium-stat-value">
@@ -699,7 +699,7 @@ export default function StatsRankings({
                                     <div className="mb-2"><Crown className="text-yellow-400 animate-bounce" size={32} /></div>
                                     <div className="podium-img-wrapper ring-4 ring-yellow-400 ring-offset-4">
                                         <a href={`/jugadoras/${podium[0].slug}`}>
-                                            <img src={playerImageMap[podium[0].slug] || "/assets/jugadoras/placeholder.png"} alt={podium[0].nombre} width={200} height={267} loading="lazy" decoding="async" className="w-full h-full object-cover object-top" />
+                                            <img src={playerImageMap[podium[0].slug]} alt={podium[0].nombre} width={200} height={267} loading="lazy" decoding="async" className="w-full h-full object-cover object-top" />
                                         </a>
                                     </div>
                                     <div className="text-center mt-6 podium-stat-value">
@@ -721,7 +721,7 @@ export default function StatsRankings({
                                 <div className="flex flex-col items-center mb-4">
                                     <div className="podium-img-wrapper">
                                         <a href={`/jugadoras/${podium[2].slug}`}>
-                                            <img src={playerImageMap[podium[2].slug] || "/assets/jugadoras/placeholder.png"} alt={podium[2].nombre} width={200} height={267} loading="lazy" decoding="async" className="w-full h-full object-cover object-top" />
+                                            <img src={playerImageMap[podium[2].slug]} alt={podium[2].nombre} width={200} height={267} loading="lazy" decoding="async" className="w-full h-full object-cover object-top" />
                                         </a>
                                     </div>
                                     <div className="text-center mt-4 podium-stat-value">

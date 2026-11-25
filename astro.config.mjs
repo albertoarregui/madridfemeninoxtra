@@ -22,6 +22,8 @@ export default defineConfig({
     '/rankings/mas-capitanias': { status: 301, destination: '/rankings?estadistica=capitanias' },
     '/rankings/porterias-a-cero': { status: 301, destination: '/rankings?estadistica=porterias_cero' },
     '/rankings/[slug]': { status: 301, destination: '/rankings' },
+    '/favicon.ico': { status: 301, destination: '/icon-32.png' },
+    '/favicon.svg': { status: 301, destination: '/icon.webp' },
   },
   output: 'server',
   security: {

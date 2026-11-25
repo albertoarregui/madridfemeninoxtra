@@ -9,7 +9,7 @@ export function matchShieldSrc(teamName: string | null | undefined, remoteUrl?: 
     ) {
         return remoteUrl;
     }
-    return getAssetUrl('escudos', teamName || 'placeholder');
+    return getAssetUrl('escudos', teamName);
 }
 
 export function matchPlayerHref(player: { name?: string; slug?: string } | string | null | undefined): string | null {

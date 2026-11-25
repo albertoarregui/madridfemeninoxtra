@@ -272,12 +272,10 @@ const ClubStatsDashboardView: React.FC<ClubStatsDashboardProps & DashboardData> 
         });
         const dbPhoto = goal ? (type === 'goleadora' ? goal.foto_goleadora : goal.foto_asistente) : null;
         if (dbPhoto && dbPhoto !== 'null' && dbPhoto.length > 5) return dbPhoto;
-        const localPlaceholder = '/assets/jugadoras/placeholder.png';
         try {
-            const localAsset = getAssetUrl('jugadoras', getSlug(name));
-            return localAsset || localPlaceholder;
+            return getAssetUrl('jugadoras', getSlug(name)) || undefined;
         } catch (e) {
-            return localPlaceholder;
+            return undefined;
         }
     };
 
@@ -611,7 +609,7 @@ const ClubStatsDashboardView: React.FC<ClubStatsDashboardProps & DashboardData> 
                                     <div className="flex items-center gap-3">
                                         <span className={`text-lg font-black w-4 ${i === 0 ? 'text-[rgb(var(--l-gold,212,168,67))]' : 'text-[rgba(var(--l-gold,212,168,67),0.18)]'}`}>{i + 1}</span>
                                         <div className="w-10 h-10 rounded-full bg-[rgba(var(--l-hi,255,255,255),0.06)] overflow-hidden border-2 border-[rgb(var(--l-bg,6,13,28))] shadow-sm">
-                                            <img src={getPlayerImage(p.name, type, p.photo)} alt={p.name} width={80} height={107} className="w-full h-full object-cover object-top" onError={(e) => { (e.target as HTMLImageElement).src = '/assets/jugadoras/placeholder.png'; }} />
+                                            <img src={getPlayerImage(p.name, type, p.photo)} alt={p.name} width={80} height={107} className="w-full h-full object-cover object-top" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
                                         </div>
                                         <span className="text-sm font-bold text-[rgb(var(--l-ink,200,200,200))] group-hover/p:text-[rgb(var(--l-gold,212,168,67))] transition-colors">{p.name}</span>
                                     </div>

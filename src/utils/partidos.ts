@@ -480,7 +480,7 @@ export function mapLineupRows(rows: readonly any[]): any[] {
             number: row.dorsal || '-',
             imageUrl: (row.foto_url && (row.foto_url.startsWith('http://') || row.foto_url.startsWith('https://')))
                 ? row.foto_url
-                : getAssetUrl('jugadoras', fileName || 'placeholder.png'),
+                : getAssetUrl('jugadoras', fileName),
             slug: row.nombre ? slugify(row.nombre) : '#',
             minutes: row.minutos_jugados,
             substituted: row.minuto_salida !== null,
@@ -626,7 +626,7 @@ export function mapSubstitutionRows(rows: readonly any[]): any[] {
                 flagUrl: getFlagSrc(row.iso),
                 imageUrl: (row.foto_url && (row.foto_url.startsWith('http://') || row.foto_url.startsWith('https://')))
                     ? row.foto_url
-                    : getAssetUrl('jugadoras', fileName || 'placeholder.png'),
+                    : getAssetUrl('jugadoras', fileName),
                 slug: row.nombre ? slugify(row.nombre) : '#',
                 goals: row.goles,
                 assists: row.asistencias,
