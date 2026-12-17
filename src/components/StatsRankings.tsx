@@ -88,6 +88,8 @@ interface AwardData {
     tipo: string;
     temporada: string;
     mes?: string;
+    competicion?: string;
+    cantidad?: number;
 }
 
 interface StatsRankingsProps {
@@ -126,6 +128,7 @@ const TYPE_OPTIONS = [
     { value: "streak_assisting", label: "Mayor racha asistiendo" },
     { value: "streak_ga", label: "Mayor racha con gol o asistencia" },
     { value: "streak_clean_sheet", label: "Mayor racha de portería a cero" },
+    { value: "award_match", label: "Más veces jugadora del partido" },
     { value: "award_monthly", label: "Más veces jugadora del mes" },
     { value: "award_season", label: "Más veces jugadora de la temporada" },
     { value: "valoracion", label: "Mejor valoración media" },
@@ -284,6 +287,7 @@ export default function StatsRankings({
             streak_assisting: { title: "Mayor racha asistiendo", headers: ["Pos", "Jugadora", "Partidos"], dataKeys: ["streak_assisting"], primaryKey: "streak_assisting", isStreak: true, icon: <Zap className="text-yellow-500" /> },
             streak_ga: { title: "Mayor racha con gol o asistencia", headers: ["Pos", "Jugadora", "Partidos"], dataKeys: ["streak_ga"], primaryKey: "streak_ga", isStreak: true, icon: <Zap className="text-green-500" /> },
             streak_clean_sheet: { title: "Mayor racha de portería a cero", headers: ["Pos", "Jugadora", "Partidos"], dataKeys: ["streak_clean_sheet"], primaryKey: "streak_clean_sheet", isStreak: true, icon: <Shield className="text-blue-500" /> },
+            award_match: { title: "Más veces jugadora del partido", headers: ["Pos", "Jugadora", "Premios"], dataKeys: ["award_count"], primaryKey: "award_count", isAward: true, icon: <Award className="text-yellow-500" /> },
             award_monthly: { title: "Más veces jugadora del mes", headers: ["Pos", "Jugadora", "Premios"], dataKeys: ["award_count"], primaryKey: "award_count", isAward: true, awardType: "mes", icon: <Award className="text-purple-500" /> },
             award_season: { title: "Más veces jugadora de la temporada", headers: ["Pos", "Jugadora", "Premios"], dataKeys: ["award_count"], primaryKey: "award_count", isAward: true, awardType: "temporada", icon: <Crown className="text-yellow-600" /> },
         };
@@ -325,10 +329,12 @@ export default function StatsRankings({
             const playerMap: Record<number, any> = {};
             awardsData.forEach(award => {
                 const tipo = (award.tipo || "").toUpperCase();
-                if (selectedType === "award_monthly") {
-                    if (tipo !== "MVP_MES") return;
-                } else {
-                    if (tipo !== "MVP_TEMPORADA") return;
+                if (selectedType === "award_match") {
+                    if (tipo !== "MVP_PARTIDO" || !award.competicion) return;
+                    if (selectedCompetition === "oficiales" && award.competicion === "Amistoso") return;
+                    if (!["oficiales", "todos"].includes(selectedCompetition) && award.competicion !== selectedCompetition) return;
+                } else if (tipo !== (selectedType === "award_monthly" ? "MVP_MES" : "MVP_TEMPORADA")) {
+                    return;
                 }
 
                 const matchSeason = selectedSeason === "todos" || award.temporada === selectedSeason;
@@ -337,7 +343,7 @@ export default function StatsRankings({
                 if (!playerMap[award.id_jugadora]) {
                     playerMap[award.id_jugadora] = { id_jugadora: award.id_jugadora, nombre: award.nombre, slug: award.slug, award_count: 0 };
                 }
-                playerMap[award.id_jugadora].award_count++;
+                playerMap[award.id_jugadora].award_count += selectedType === "award_match" ? (award.cantidad ?? 0) : 1;
             });
             players = Object.values(playerMap);
         } else {
@@ -560,6 +566,12 @@ export default function StatsRankings({
     }
 
     const shown = sortedPlayers.slice(0, visible);
+    const isMatchAward = selectedType === "award_match";
+    const rankAt = (index: number) => isMatchAward
+        ? sortedPlayers.findIndex((player) => player.award_count === sortedPlayers[index].award_count) + 1
+        : index + 1;
+    const matchAwardPodiumHasTies = isMatchAward && sortedPlayers.slice(1, 4)
+        .some((player, index) => player.award_count === sortedPlayers[index].award_count);
     const podium = sortedPlayers.slice(0, 3);
 
     return (
@@ -669,7 +681,7 @@ export default function StatsRankings({
                 }
                 .podium-stat-value { margin-bottom: 2rem; }
             ` }} />
-            {sortedPlayers.length > 0 && (
+            {sortedPlayers.length > 0 && !matchAwardPodiumHasTies && (
                     <div className="podium-container flex items-end justify-center px-4">
                         {podium[1] && (
                             <div className="podium-spot spot-2 flex flex-col justify-end">
@@ -746,6 +758,7 @@ export default function StatsRankings({
                     <h2>{currentConfig.title}</h2>
                     <p>{seasonLabel} · {compLabel}{showPer90 ? " · por 90 minutos" : ""}</p>
                 </div>
+                {selectedType === "award_match" && <p className="rk-note">Solo se cuentan los premios registrados en la ficha de cada partido.</p>}
                 {showPer90 && <p className="rk-note">Mínimo {PER90_MIN_MINUTES} minutos jugados.</p>}
                 {sortedPlayers.length === 0 ? (
                     <p className="rk-empty">No hay datos para estos filtros.</p>
@@ -764,7 +777,7 @@ export default function StatsRankings({
                         <tbody>
                             {shown.map((player, index) => (
                                 <tr key={player.id_jugadora ?? player.slug} onClick={() => player.slug && (window.location.href = `/jugadoras/${player.slug}`)}>
-                                    <td className="rk-pos"><span className={`rk-rank${index === 0 ? " is-first" : ""}`}>{index + 1}</span></td>
+                                    <td className="rk-pos"><span className={`rk-rank${rankAt(index) === 1 ? " is-first" : ""}`}>{rankAt(index)}</span></td>
                                     <td className="rk-player">
                                         <a className="rk-person" href={player.slug ? `/jugadoras/${player.slug}` : undefined} onClick={(e) => e.stopPropagation()}>
                                             <span className="rk-photo">{photo(player) && <img src={photo(player)} alt="" width={52} height={52} loading="lazy" />}</span>
@@ -797,7 +810,7 @@ export default function StatsRankings({
                 </div>
                 {sortedPlayers.slice(0, 10).map((player, index) => (
                     <div className="rk-export-row" key={`x-${player.id_jugadora ?? player.slug}`}>
-                        <span className={`rk-rank${index === 0 ? " is-first" : ""}`}><i style={{ position: "absolute", left: 0, right: 0, top: -9, lineHeight: "48px", textAlign: "center", fontStyle: "normal" }}>{index + 1}</i></span>
+                        <span className={`rk-rank${rankAt(index) === 1 ? " is-first" : ""}`}><i style={{ position: "absolute", left: 0, right: 0, top: -9, lineHeight: "48px", textAlign: "center", fontStyle: "normal" }}>{rankAt(index)}</i></span>
                         <span className="rk-export-photo" data-bg={photo(player) || ""} />
                         <span className="rk-export-name">{player.nombre}<small>{player.posicion}</small></span>
                         {isCountStat && <span className="rk-export-games">{player.games || "—"} PJ</span>}

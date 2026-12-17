@@ -11,9 +11,11 @@ export interface AwardData {
     temporada?: string;
     mes?: string;
     foto_url?: string | null;
+    competicion?: string;
+    cantidad?: number;
 }
 
-export async function fetchPlayerAwards(): Promise<AwardData[]> {
+export async function fetchPlayerAwards({ includeMatchAwards = false } = {}): Promise<AwardData[]> {
     try {
         const { getPlayersDbClient } = await import('../db/client');
         const client = await getPlayersDbClient();
@@ -74,7 +76,36 @@ export async function fetchPlayerAwards(): Promise<AwardData[]> {
             };
         });
 
-        return parsedAwards.sort((a, b) => b._timestamp - a._timestamp);
+        const sortedAwards = parsedAwards.sort((a, b) => b._timestamp - a._timestamp);
+        if (!includeMatchAwards) return sortedAwards;
+
+        try {
+            const matchAwards = await client.execute(`
+            SELECT j.id_jugadora,j.nombre,t.temporada,c.competicion,COUNT(*) AS cantidad
+            FROM partidos p
+            JOIN jugadoras j ON j.id_jugadora = p.mvp
+            JOIN temporadas t ON t.id_temporada = p.id_temporada
+            JOIN competiciones c ON c.id_competicion = p.id_competicion
+            WHERE p.goles_rm IS NOT NULL AND p.goles_rival IS NOT NULL
+            GROUP BY j.id_jugadora, j.nombre, t.temporada, c.competicion
+            `);
+
+            return [...sortedAwards, ...matchAwards.rows.map((row): AwardData => ({
+                id_premio: -Number(row.id_jugadora),
+                id_jugadora: Number(row.id_jugadora),
+                nombre: String(row.nombre),
+                slug: slugify(String(row.nombre)),
+                tipo: "MVP_PARTIDO",
+                titulo: "Jugadora del partido",
+                fecha: "",
+                temporada: String(row.temporada),
+                competicion: String(row.competicion),
+                cantidad: Number(row.cantidad),
+            }))];
+        } catch (error) {
+            console.error("Error fetching match awards:", error);
+            return sortedAwards;
+        }
 
     } catch (error) {
         console.error("Error fetching player awards:", error);
