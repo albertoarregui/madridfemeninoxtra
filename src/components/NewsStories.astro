@@ -84,10 +84,10 @@ const iconOf = async (fields: any): Promise<Story["icon"]> => {
     return people.length > 0 ? { type: "people", images: people } : { type: "none", images: [] };
 };
 
-const LIMIT = 12;
+const LIMIT = 18;
 let stories: Story[] = [];
 try {
-    stories = await cached("contentful:home:stories-v3:es", 24 * 60 * 60 * 1000, async () => {
+    stories = await cached("contentful:home:stories-v4:es", 24 * 60 * 60 * 1000, async () => {
         const entries = await contentfulClient.getEntries({
             content_type: "noticia",
             order: ["-sys.createdAt"] as any,
@@ -298,7 +298,9 @@ const data = JSON.stringify(
         overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain;
     }
     .nst-row::-webkit-scrollbar { display: none; }
-    .nst-row > li { flex: 1 0 calc(var(--ring) + 24px); scroll-snap-align: start; }
+    .nst-row > li { flex: 0 0 calc(var(--ring) + 24px); scroll-snap-align: start; }
+    .nst-row > li:first-child { margin-left: auto; }
+    .nst-row > li:last-child { margin-right: auto; }
 
     .nst-story { display: grid; justify-items: center; gap: 0.3rem; text-align: center; text-decoration: none; transition: transform 0.3s ease; }
     .nst-ring {

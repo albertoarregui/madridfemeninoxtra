@@ -27,7 +27,7 @@ test('las stories y las destacadas de la portada usan la URL reducida y tienen i
 
 test('las stories y /noticias leen Contentful a través de la caché', () => {
     const stories = readFileSync('src/components/NewsStories.astro', 'utf8');
-    assert.match(stories, /await cached\("contentful:home:stories-v3:es"/);
+    assert.match(stories, /await cached\("contentful:home:stories-v4:es"/);
     assert.match(stories, /tags: \["news", "homepage"/);
     assert.match(readFileSync('src/pages/noticias/index.astro', 'utf8'), /await fetchNewsArchive\(\)/);
     assert.match(readFileSync('src/pages/noticias/[slug].astro', 'utf8'), /src=\{contentfulImageUrl\(featuredImageUrl, \{ width: Math\.min\(featuredImageWidth, 1600\) \}\)\}/);
