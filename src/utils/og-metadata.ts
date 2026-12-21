@@ -88,8 +88,8 @@ export const OG_ESTATICOS: Record<string, { title: string; description: string }
     "description": "Analiza la presencia de las canteranas del Real Madrid Femenino en las selecciones inferiores de España: Europeos, Mundiales, convocatorias, estadísticas, títulos y premios individuales."
   },
   "/premios": {
-    "title": "Premios Madrid Femenino Xtra: las mejores jugadoras de cada temporada",
-    "description": "Los premios de Madrid Femenino Xtra reconocen a las futbolistas más destacadas del Real Madrid Femenino. Descubre las categorías, nominadas, votaciones y ganadoras de cada edición."
+    "title": "Premios MFX 2026: vota lo mejor del año",
+    "description": "Vota a la jugadora del año, la revelación, las mejores por posición, el gol y el partido de 2026 del Real Madrid Femenino."
   },
   "/prensa-datos": {
     "title": "Sala de prensa y datos históricos del Real Madrid Femenino | Madrid Femenino Xtra",

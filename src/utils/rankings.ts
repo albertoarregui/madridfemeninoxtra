@@ -83,7 +83,6 @@ export interface StreakData {
     streak_clean_sheet: number;
 }
 
-// Minutos guardados como texto ("9", "45+2", "90+4") → número ordenable (45+2 → 45.02).
 const minuteSql = (col: string) => {
     const t = `CAST(${col} AS TEXT)`;
     return `(CASE WHEN instr(${t}, '+') > 0
@@ -91,11 +90,6 @@ const minuteSql = (col: string) => {
         ELSE CAST(${col} AS REAL) END)`;
 };
 
-// Goles encajados por el Madrid con su minuto. En goles_rival, tipo 'en_propia' mezcla
-// autogoles de jugadoras del Madrid (encajados) con autogoles de rivales (a favor del Madrid).
-// Un autogol es del rival si coincide (mismo partido, ±2 minutos) con un gol del Madrid de tipo
-// 'Propia puerta' o con una fila de goles_propia sin jugadora del Madrid; esos no cuentan.
-// Requiere un CTE previo completed_matches.
 const RIVAL_GOALS_CTE = `
             rival_goal_events AS (
                 SELECT g.id_partido, ${minuteSql('g.minuto')} AS m
@@ -115,10 +109,6 @@ const RIVAL_GOALS_CTE = `
                 FROM completed_matches p
             )`;
 
-// Portería a cero de una alineación (alias a = alineaciones, p = partido, rgt = rival_goal_totals):
-// no se encaja ningún gol mientras la jugadora está en el campo. Si los goles encajados del
-// partido no están bien registrados (no cuadran con el resultado), solo cuenta si el rival no marcó.
-// Si falta el minuto de entrada de una suplente se estima como 90 - minutos jugados.
 const playerStartSql = `COALESCE(${minuteSql('a.minuto_entrada')}, CASE WHEN a.titular = 1 THEN 0 ELSE MAX(0, 90 - a.minutos_jugados) END)`;
 const playerEndSql = `COALESCE(${minuteSql('a.minuto_salida')}, CASE WHEN a.titular = 1 AND a.minutos_jugados < 90 THEN a.minutos_jugados ELSE 999 END)`;
 const CLEAN_SHEET_SQL = `(a.minutos_jugados > 0 AND (
@@ -187,13 +177,10 @@ export async function fetchRankingsDirectly(): Promise<RankingStat[]> {
                         p.goles_rm,
                         p.goles_rival,
                         rgt.rival_ok,
-                        -- goal_rank: nº de gol del Madrid en el partido (los autogoles del rival,
-                        -- con goleadora NULL, cuentan para el orden aunque no se atribuyan)
                         ROW_NUMBER() OVER (
                             PARTITION BY ga.id_partido
                             ORDER BY ${minuteSql('ga.minuto')} ASC, ga.id_gol ASC
                         ) as goal_rank,
-                        -- goles encajados antes de este gol
                         (SELECT COUNT(*) FROM rival_goal_events r
                          WHERE r.id_partido = ga.id_partido AND r.m < ${minuteSql('ga.minuto')}) as rival_before
                     FROM goles_y_asistencias ga
@@ -204,7 +191,6 @@ export async function fetchRankingsDirectly(): Promise<RankingStat[]> {
                     goleadora as id_jugadora,
                     id_temporada,
                     id_competicion,
-                    -- primer gol del partido entre los dos equipos
                     SUM(CASE
                         WHEN goal_rank = 1 AND (goles_rival = 0 OR (rival_ok AND rival_before = 0)) THEN 1
                         ELSE 0
@@ -213,7 +199,6 @@ export async function fetchRankingsDirectly(): Promise<RankingStat[]> {
                         WHEN goles_rm > goles_rival AND goal_rank = (goles_rival + 1) THEN 1
                         ELSE 0
                     END) as goles_victoria,
-                    -- el Madrid perdía por uno y este gol iguala el marcador
                     SUM(CASE
                         WHEN rival_ok AND rival_before = goal_rank THEN 1
                         ELSE 0
@@ -538,7 +523,6 @@ export async function fetchPlayerStreaks(): Promise<StreakData[]> {
                 const season = m.temporada;
                 const competition = m.competicion;
 
-                // competicion 'all' = solo oficiales; 'todos' = incluye amistosos
                 const isOfficial = competition !== 'Amistoso';
                 const contextDefs: Record<string, { temporada: string; competicion: string }> = {
                     [`comp:${competition}`]: { temporada: 'all', competicion: competition },

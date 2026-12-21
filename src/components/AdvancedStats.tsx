@@ -222,6 +222,12 @@ function AssistGraph({ nodes, edges }: { nodes: NetworkNode[]; edges: NetworkEdg
     const [graphW, setGraphW]         = useState(0);
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
+    const limit = graphW === 0 || graphW >= 900 ? Infinity : graphW >= 600 ? 24 : graphW >= 400 ? 14 : 11;
+    const visibleNodes = useMemo(() => nodes.length <= limit
+        ? nodes
+        : [...nodes].sort((a, b) => (b.assists + b.goals) - (a.assists + a.goals)).slice(0, limit),
+    [nodes, limit]);
+
     useEffect(() => {
         if (!containerRef.current) return;
         try {
@@ -245,13 +251,17 @@ function AssistGraph({ nodes, edges }: { nodes: NetworkNode[]; edges: NetworkEdg
     }, []);
 
     useEffect(() => {
-        if (!svgRef.current || !nodes.length || graphW === 0) return;
+        if (!svgRef.current || !visibleNodes.length || graphW === 0) return;
 
         try {
             const W = graphW;
+            const nodes = visibleNodes;
+            const scale = W < 600 ? 0.62 : W < 900 ? 0.8 : 1;
+            const nodeSize = (n: SimNode) => nodeR(n) * scale;
+            const labelOf = (name: string) => W < 600 ? name.split(' ').slice(-1)[0] : name;
             const isMobile = W < 600;
             const isSmall  = W < 400;
-            const H = Math.max(isSmall ? 360 : 380, Math.min(640, W * (isMobile ? 0.95 : 0.64)));
+            const H = isMobile ? Math.max(isSmall ? 460 : 500, W * 1.15) : Math.max(560, Math.min(680, W * 0.7));
 
             const svg = d3.select(svgRef.current)
                 .attr('width', W)
@@ -262,7 +272,7 @@ function AssistGraph({ nodes, edges }: { nodes: NetworkNode[]; edges: NetworkEdg
 
             const defs = svg.append('defs');
             nodes.forEach(n => {
-                const r = nodeR(n as SimNode);
+                const r = nodeSize(n as SimNode);
                 defs.append('clipPath').attr('id', `adv-clip-${n.id.replace(/\W/g, '_')}`)
                     .append('circle').attr('r', r);
             });
@@ -286,8 +296,17 @@ function AssistGraph({ nodes, edges }: { nodes: NetworkNode[]; edges: NetworkEdg
                 }));
 
             const maxW = Math.max(...simLinks.map(l => l.weight), 1);
-            const baseCharge   = isMobile ? -320 : -480;
-            const baseLinkDist = isMobile ? 120  : 160;
+            const baseCharge   = isMobile ? -160 : -480;
+            const baseLinkDist = isMobile ? 90  : 160;
+
+            const clamp = () => {
+                simNodes.forEach(d => {
+                    const r = nodeSize(d);
+                    const padX = Math.max(r, labelOf(d.name).length * 2.9) + 6;
+                    d.x = Math.max(padX, Math.min(W - padX, d.x ?? W / 2));
+                    d.y = Math.max(r + 8, Math.min(H - r - 32, d.y ?? H / 2));
+                });
+            };
 
             const simulation = d3.forceSimulation<SimNode>(simNodes)
                 .alphaDecay(0.06)
@@ -296,7 +315,8 @@ function AssistGraph({ nodes, edges }: { nodes: NetworkNode[]; edges: NetworkEdg
                     .id(d => d.id).distance(baseLinkDist).strength(0.5))
                 .force('charge', d3.forceManyBody<SimNode>().strength(baseCharge))
                 .force('center', d3.forceCenter(W / 2, H / 2))
-                .force('collision', d3.forceCollide<SimNode>().radius(d => nodeR(d) + (isMobile ? 26 : 20)));
+                .force('collision', d3.forceCollide<SimNode>().radius(d => Math.max(nodeSize(d) + 18, labelOf(d.name).length * 2.9 + 4)).iterations(3))
+                .force('bounds', clamp);
 
             for (let i = 0; i < 60; i++) simulation.tick();
 
@@ -370,7 +390,7 @@ function AssistGraph({ nodes, edges }: { nodes: NetworkNode[]; edges: NetworkEdg
 
             nodeG.each(function(d) {
                 const el  = d3.select(this);
-                const r   = nodeR(d);
+                const r   = nodeSize(d);
                 const sid = d.id.replace(/\W/g, '_');
 
                 el.append('circle').attr('class', 'adv-node-ring').attr('r', r + 5)
@@ -400,13 +420,13 @@ function AssistGraph({ nodes, edges }: { nodes: NetworkNode[]; edges: NetworkEdg
 
                 el.append('text')
                     .attr('y', r + 14).attr('text-anchor', 'middle')
-                    .attr('font-size', '9px').attr('font-family', 'DM Sans, sans-serif')
+                    .attr('font-size', '9px').attr('paint-order', 'stroke').attr('stroke', 'rgb(var(--l-field, 8, 16, 34))').attr('stroke-width', 3).attr('font-family', 'DM Sans, sans-serif')
                     .attr('fill', 'rgba(200,210,220,0.85)').attr('letter-spacing', '0.3px')
-                    .text(d.name);
+                    .text(labelOf(d.name));
 
                 el.append('text')
                     .attr('y', r + 26).attr('text-anchor', 'middle')
-                    .attr('font-size', '8px').attr('font-family', 'DM Sans, sans-serif')
+                    .attr('font-size', '8px').attr('paint-order', 'stroke').attr('stroke', 'rgb(var(--l-field, 8, 16, 34))').attr('stroke-width', 3).attr('font-family', 'DM Sans, sans-serif')
                     .attr('fill', 'rgba(212,168,67,0.7)')
                     .text(`${d.assists}A · ${d.goals}G`);
             });
@@ -427,12 +447,7 @@ function AssistGraph({ nodes, edges }: { nodes: NetworkNode[]; edges: NetworkEdg
                 });
 
             const draw = () => {
-                const pad = 32;
-                simNodes.forEach(d => {
-                    const r = nodeR(d);
-                    d.x = Math.max(r + pad, Math.min(W - r - pad, d.x ?? W / 2));
-                    d.y = Math.max(r + pad, Math.min(H - r - pad, d.y ?? H / 2));
-                });
+                clamp();
                 const x1 = (d: SimLink) => ((d.source as SimNode).x ?? 0);
                 const y1 = (d: SimLink) => ((d.source as SimNode).y ?? 0);
                 const x2 = (d: SimLink) => ((d.target as SimNode).x ?? 0);
@@ -457,7 +472,7 @@ function AssistGraph({ nodes, edges }: { nodes: NetworkNode[]; edges: NetworkEdg
         } catch (err) {
             console.error('[AssistGraph D3 simulation]', err);
         }
-    }, [nodes, edges, graphW]);
+    }, [visibleNodes, edges, graphW]);
 
     useEffect(() => {
         if (!svgRef.current) return;
@@ -480,6 +495,11 @@ function AssistGraph({ nodes, edges }: { nodes: NetworkNode[]; edges: NetworkEdg
         <div className="adv-graph-outer">
             <div ref={containerRef} className="adv-graph-wrap" style={{ touchAction: 'none' }}>
                 <svg ref={svgRef} style={{ width: '100%', display: 'block', touchAction: 'none' }} />
+                {visibleNodes.length < nodes.length && (
+                    <p className="adv-section-sub" style={{ margin: '0.5rem 0 0', textAlign: 'center' }}>
+                        Se muestran las {visibleNodes.length} jugadoras con más conexiones de {nodes.length}. En una pantalla más ancha aparecen todas.
+                    </p>
+                )}
                 <div ref={tooltipRef} className="adv-graph-tooltip" />
             </div>
             {info && (

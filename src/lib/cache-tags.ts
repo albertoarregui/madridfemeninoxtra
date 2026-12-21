@@ -29,7 +29,7 @@ export function tagsForPath(pathname: string): string[] {
     if (/^\/api\/(rivals|clubes)/.test(pathname)) tags.push(cacheTags.rivals, cacheTags.matches, cacheTags.statistics);
     if (/^\/api\/(buscador|opciones_filtro)/.test(pathname)) tags.push(cacheTags.matches, cacheTags.players, cacheTags.statistics);
     if (/^\/api\/search/.test(pathname)) tags.push(cacheTags.matches, cacheTags.players, cacheTags.rivals, cacheTags.coaches, cacheTags.stadiums, cacheTags.referees);
-    if (pathname === '/') tags.push(cacheTags.homepage, cacheTags.matches);
+    if (pathname === '/') tags.push(cacheTags.homepage, cacheTags.matches, 'db-table-jugadoras', 'db-table-dorsales', 'db-table-alineaciones', 'db-table-goles_y_asistencias');
     if (/^\/noticias(?:\/|$)/.test(pathname)) {
         tags.push(cacheTags.news);
         const slug = pathname.match(/^\/noticias\/([^/]+)\/?$/)?.[1];
@@ -41,6 +41,8 @@ export function tagsForPath(pathname: string): string[] {
     }
     if (/^\/(jugadoras|plantilla)/.test(pathname)) tags.push(cacheTags.players, cacheTags.statistics);
     if (/^\/mercado(?:\/|$)/.test(pathname)) tags.push(cacheTags.players);
+    if (/^\/quiz(?:\/|$)/.test(pathname)) tags.push('db-table-jugadoras', 'db-table-dorsales', 'db-table-temporadas');
+    if (/^\/creador-xis(?:\/|$)/.test(pathname)) tags.push('db-table-jugadoras', 'db-table-dorsales', 'db-table-temporadas');
     if (/^\/temporadas(?:\/|$)/.test(pathname)) tags.push(cacheTags.matches, cacheTags.statistics, cacheTags.rankings, cacheTags.players);
     if (/^\/la-fabrica(?:\/|$)/.test(pathname)) tags.push(cacheTags.fabrica);
     if (/^\/(estadisticas|rankings|records|comparador)/.test(pathname)) tags.push(cacheTags.statistics, cacheTags.rankings);

@@ -1,0 +1,82 @@
+---
+import Layout from "../layouts/Layout.astro";
+import LineupBoard from "../components/LineupBoard.astro";
+import "../styles/creador-xis.css";
+import { DEFAULT_FORMATION, FORMATIONS, TITLE_MAX, type LineupPlayer } from "../lib/lineup";
+import { fetchLineupPlayers } from "../utils/lineup-players";
+import { breadcrumbSchema } from "../utils/seo";
+
+let players: LineupPlayer[] = [];
+try {
+    players = await fetchLineupPlayers();
+} catch (error) {
+    console.error("Error preparando el creador de alineaciones:", error);
+}
+if (!players.length) Astro.response.status = 503;
+const seasons = [...new Set(players.filter((player) => !player.minor).map((player) => player.season))];
+const data = JSON.stringify(players).replace(/</g, "\\u003c");
+---
+
+<Layout
+    title="Creador de XIs del Real Madrid Femenino | Madrid Femenino Xtra"
+    description="Crea tu once del Real Madrid Femenino: elige el dibujo, coloca a las jugadoras de cualquier temporada y comparte tu alineación en una imagen."
+    showMatchCountdown={false}
+>
+    <script type="application/ld+json" slot="head" set:html={JSON.stringify(breadcrumbSchema([{ name: "Inicio", path: "/" }, { name: "Creador de XIs", path: "/creador-xis" }]))} />
+
+    <main class="ca">
+        <header class="page-header-container ca-header">
+            <h1 class="landing-title ca-title">CREADOR DE XIs</h1>
+            <p class="landing-subtitle">Elige el dibujo, coloca a tus jugadoras y comparte tu once</p>
+        </header>
+
+        {players.length > 0 ? (
+            <section class="ca-stage mfx-framed" data-lineup-creator aria-label="Creador de XIs"><span class="mfx-frame" aria-hidden="true"></span>
+                <div class="ca-tools">
+                    <label class="ca-field">
+                        <span>Nombre de tu once</span>
+                        <input type="text" data-f="title" maxlength={TITLE_MAX} placeholder="Mi once" autocomplete="off" />
+                    </label>
+                    <div class="ca-field">
+                        <span id="ca-season-label">Jugadoras de</span>
+                        <div class="custom-select-container" data-f="season">
+                            <button type="button" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="ca-season-label ca-season-value">
+                                <span class="selected-text" id="ca-season-value">{seasons[0]}</span>
+                                <span class="custom-select-arrow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span>
+                            </button>
+                            <div class="custom-select-options" role="listbox" aria-labelledby="ca-season-label">
+                                {[...seasons, "Todas"].map((season, index) => (
+                                    <div class:list={["custom-select-option", { selected: index === 0 }]} role="option" tabindex="-1" data-value={season} aria-selected={index === 0 ? "true" : "false"}>{season}</div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ca-field ca-formations" role="group" aria-label="Dibujo táctico">
+                        <span>Dibujo</span>
+                        <div class="pt-pills">{FORMATIONS.map((formation) => <button type="button" class:list={["pt-pill", { "is-active": formation === DEFAULT_FORMATION }]} data-formation={formation} aria-pressed={formation === DEFAULT_FORMATION ? "true" : "false"}>{formation}</button>)}</div>
+                    </div>
+                </div>
+
+                <LineupBoard />
+
+                <div class="ca-actions">
+                    <p class="ca-count"><b data-f="count">0 / 11</b> jugadoras</p>
+                    <button type="button" class="ca-btn" data-do="clear" disabled>Vaciar</button>
+                    <button type="button" class="ca-btn" data-do="copy" disabled>Copiar enlace</button>
+                    <button type="button" class="ca-btn is-gold" data-do="share" disabled>Compartir imagen</button>
+                </div>
+                <p class="ca-message" data-f="message" role="status"></p>
+                <noscript><p class="ca-message">Activa JavaScript para crear tu alineación.</p></noscript>
+                <script type="application/json" data-lineup-players is:inline set:html={data} />
+            </section>
+        ) : (
+            <p class="ca-stage ca-message">El creador no está disponible ahora mismo. Vuelve a intentarlo en unos minutos.</p>
+        )}
+    </main>
+</Layout>
+
+<script>
+    import { setupLineupCreator } from "../lib/lineup-creator";
+    setupLineupCreator();
+    document.addEventListener("astro:page-load", setupLineupCreator);
+</script>

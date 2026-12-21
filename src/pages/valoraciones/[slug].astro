@@ -3,7 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import { runtimeEnv } from '../../lib/runtime-env';
 import RatingScoreboard from '../../components/RatingScoreboard.astro';
 import RatingsShareCard from '../../components/RatingsShareCard.astro';
-import { ratingMatch, ratingPeople, ratingSummary, ratingsOpen } from '../../lib/ratings';
+import { ratingMatch, ratingPeople, ratingSummary, ratingsOpen, secondsUntilRatingsChange } from '../../lib/ratings';
 import { getAssetUrl } from '../../utils/assets';
 import { getCurrentSeason } from '../../utils/season';
 import { breadcrumbSchema } from '../../utils/seo';
@@ -19,6 +19,7 @@ const aggregate=match?await ratingSummary(match.id):[];
 const starter=players.filter(x=>x.titular);
 const substitutes=players.filter(x=>!x.titular);
 const open=match?ratingsOpen(match):false;
+if(match) Astro.response.headers.set('Vercel-CDN-Cache-Control',`max-age=${open?Math.min(60,secondsUntilRatingsChange([match])):secondsUntilRatingsChange([match])}`);
 const demo=runtimeEnv('APP_ENV') !== 'production';
 const manager=match?.entrenador_id?{
  id:-match.entrenador_id,name:match.entrenador_nombre||'Entrenador/a',
@@ -115,7 +116,7 @@ function scoreColor(n:number){return n<=4?'#db3830':n<=6?'#df8a2f':n===7?'#51bd5
           <button class="mfx-rating-mvp-btn" type="button" id="mfx-rating-share">Compartir valoraciones ↗</button>
           <span id="mfx-rating-feedback" class="mfx-rating-feedback" role="status" aria-live="polite"></span>
         </div>
-        <p class="mfx-rating-detail-copy">Para publicar votos se requiere iniciar sesión. Cada usuario puede actualizar sus puntuaciones mientras la votación esté abierta. Las notas de lectores no modifican las estadísticas deportivas.</p>
+        <p class="mfx-rating-detail-copy">No hace falta registrarse. Tus puntuaciones se recuerdan en este navegador y puedes cambiarlas mientras la votación esté abierta. Las notas de lectores no modifican las estadísticas deportivas.</p>
       </> : <div class="mfx-rating-empty"><h1>Partido no encontrado</h1><a href="/valoraciones">Volver a las valoraciones</a></div>}
     </div>
   </main>
@@ -133,6 +134,12 @@ function scoreColor(n:number){return n<=4?'#db3830':n<=6?'#df8a2f':n===7?'#51bd5
   (() => {
     const selected=new Map();
     let mvp=null;
+    const store='mfx_valoraciones_'+matchId;
+    const read=(key)=>{try{return localStorage.getItem(key);}catch{return null;}};
+    const write=(key,value)=>{try{localStorage.setItem(key,value);}catch{}};
+    const newVoter=()=>{const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;return [...b].map((x,i)=>([4,6,8,10].includes(i)?'-':'')+x.toString(16).padStart(2,'0')).join('');};
+    let voter=read('mfx_lector');
+    if(!voter)voter=newVoter();
     const rows=[...document.querySelectorAll('[data-rating-person]')];
     for(const row of rows) {
       const id=Number(row.getAttribute('data-rating-person'));
@@ -140,7 +147,7 @@ function scoreColor(n:number){return n<=4?'#db3830':n<=6?'#df8a2f':n===7?'#51bd5
         const score=Number(button.dataset.score);
         if(selected.get(id)===score)selected.delete(id);else selected.set(id,score);
         row.querySelectorAll('[data-score]').forEach(b=>b.setAttribute('aria-pressed',String(selected.get(id)===Number(b.dataset.score))));
-        if(mvp===id&&!selected.has(id)){mvp=null;document.querySelectorAll('[data-mvp]').forEach(b=>b.setAttribute('aria-pressed','false'));}
+        if(mvp===id&&!selected.has(id)){mvp=null;document.querySelectorAll('[data-mvp]').forEach(b=>{b.setAttribute('aria-pressed','false');b.textContent='☆ MVP DEL PARTIDO';});}
       }));
       const mvpButton=row.querySelector('[data-mvp]');
       if(mvpButton)mvpButton.addEventListener('click',()=>{
@@ -161,21 +168,22 @@ function scoreColor(n:number){return n<=4?'#db3830':n<=6?'#df8a2f':n===7?'#51bd5
       const button=event.currentTarget;button.disabled=true;feedback.textContent='Guardando…';
       const scores=[...selected].map(([id,score])=>({id,score,mvp:id===mvp}));
       try{
-        const response=await fetch('/api/valoraciones/'+matchId,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({scores})});
+        const response=await fetch('/api/valoraciones/'+matchId,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({voter,scores})});
         const result=await response.json();
+        if(result.ok){write('mfx_lector',voter);write(store,JSON.stringify(scores));}
         feedback.textContent=result.ok?'¡Gracias! Tus valoraciones se han guardado.':result.error||'No se pudieron guardar tus votos.';
-        if(response.status===401)feedback.textContent='Inicia sesión con el botón del encabezado para poder votar.';
       }catch {feedback.textContent='Error de conexión. Vuelve a intentarlo.'}
       finally{button.disabled=false;}
     });
-    if(!isDemo) fetch('/api/valoraciones/'+matchId,{credentials:'same-origin'}).then(r=>r.json()).then(data=>{
-      for(const [key,val] of Object.entries(data.own||{})){
-        const id=Number(key),row=rows.find(x=>Number(x.dataset.ratingPerson)===id);
-        if(!row)continue;selected.set(id,val.score);
-        row.querySelectorAll('[data-score]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.score)===val.score)));
-        if(val.mvp)mvp=id;
-      }
-      document.querySelectorAll('[data-mvp]').forEach(b=>{const picked=Number(b.dataset.mvp)===mvp;b.setAttribute('aria-pressed',String(picked));b.textContent=picked?'★ MVP SELECCIONADA':'☆ MVP DEL PARTIDO';});
-    }).catch(()=>{});
+    let own=[];
+    try{own=JSON.parse(read(store)||'[]');}catch{}
+    for(const val of Array.isArray(own)?own:[]){
+      const row=rows.find(x=>Number(x.dataset.ratingPerson)===val.id);
+      if(!row)continue;
+      selected.set(val.id,val.score);
+      row.querySelectorAll('[data-score]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.score)===val.score)));
+      if(val.mvp)mvp=val.id;
+    }
+    document.querySelectorAll('[data-mvp]').forEach(b=>{const picked=Number(b.dataset.mvp)===mvp;b.setAttribute('aria-pressed',String(picked));b.textContent=picked?'★ MVP SELECCIONADA':'☆ MVP DEL PARTIDO';});
   })();
 </script>}

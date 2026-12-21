@@ -1,3 +1,4 @@
+import type { Client } from '@libsql/client';
 import { getPlayersDbClient, getAnalyticsDbClient } from '../db/client';
 import { getCurrentSeason } from '../utils/season';
 
@@ -69,9 +70,14 @@ export function startTimeUTC(m:RatingMatch):number {
  const localEpoch=Date.UTC(part('year'),part('month')-1,part('day'),part('hour'),part('minute'));
  return guess-(localEpoch-guess);
 }
+const OPENS_AFTER_MS=2*60*60*1000,OPEN_FOR_MS=72*60*60*1000,MAX_CACHE_S=30*24*60*60;
 export function ratingsOpen(m:RatingMatch):boolean {
- const opening = startTimeUTC(m) + 2 * 60 * 60 * 1000;
- return Date.now() >= opening && Date.now() < opening + 72 * 60 * 60 * 1000;
+ const opening = startTimeUTC(m) + OPENS_AFTER_MS;
+ return Date.now() >= opening && Date.now() < opening + OPEN_FOR_MS;
+}
+export function secondsUntilRatingsChange(matches:RatingMatch[],now=Date.now()):number {
+ const changes=matches.flatMap(m=>{const opening=startTimeUTC(m)+OPENS_AFTER_MS;return [opening,opening+OPEN_FOR_MS];}).filter(at=>at>now);
+ return changes.length?Math.min(MAX_CACHE_S,Math.max(1,Math.ceil((Math.min(...changes)-now)/1000))):MAX_CACHE_S;
 }
 export function ratingHref(m:RatingMatch):string {
  const slug=(m.club_local+'-vs-'+m.club_visitante).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -87,8 +93,14 @@ export async function ratingSummary(id:number):Promise<RatingAggregate[]> {
    count:Number(x.count),mvpVotes:Number(x.mvpVotes||0)}));
  }catch(e){if(String(e).includes('no such table'))return[];throw e;}
 }
+let ready:Promise<void>|undefined;
 export async function ensureRatingsTable() {
  const db=await getAnalyticsDbClient();if(!db)throw Error('Analytics unavailable');
+ ready??=createRatingsTables(db).catch(error=>{ready=undefined;throw error;});
+ await ready;
+ return db;
+}
+async function createRatingsTables(db:Client):Promise<void> {
  await db.execute(`CREATE TABLE IF NOT EXISTS match_reader_ratings (
  match_id INTEGER NOT NULL, user_id TEXT NOT NULL, subject_id INTEGER NOT NULL,
  score INTEGER NOT NULL CHECK(score BETWEEN 1 AND 10),
@@ -96,6 +108,13 @@ export async function ensureRatingsTable() {
  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
  PRIMARY KEY(match_id,user_id,subject_id)
  )`);
- await db.execute('CREATE INDEX IF NOT EXISTS idx_reader_ratings_match ON match_reader_ratings(match_id)');
- return db;
+ await db.batch([
+  'CREATE INDEX IF NOT EXISTS idx_reader_ratings_match ON match_reader_ratings(match_id)',
+  `CREATE TABLE IF NOT EXISTS match_reader_voters (
+  match_id INTEGER NOT NULL, user_id TEXT NOT NULL, address TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY(match_id,user_id)
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_reader_voters_address ON match_reader_voters(match_id,address)',
+ ],'write');
 }

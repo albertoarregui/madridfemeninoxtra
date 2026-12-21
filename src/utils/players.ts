@@ -1,4 +1,4 @@
-import { cachear, TTL } from './cache';
+import { cached, cachear, TTL } from './cache';
 export function slugify(text: string | null | undefined): string {
     if (!text) return 'desconocida';
     return text.toString().toLowerCase()
@@ -735,6 +735,71 @@ export async function fetchPlayerTrajectory(playerId: string | number): Promise<
 }
 
 export const fetchPlayersDirectly = cachear('players:all', TTL.medio, fetchPlayersDirectlyUncached, { tags: ['players', 'statistics'] });
+
+export interface SeasonPlayerTotals {
+    partidos: number;
+    titularidades: number;
+    porterias_cero: number;
+    goles: number;
+    asistencias: number;
+}
+
+async function fetchSeasonPlayerTotalsUncached(season: string): Promise<Record<string, SeasonPlayerTotals>> {
+    try {
+        const { getPlayersDbClient } = await import('../db/client');
+        const client = await getPlayersDbClient();
+        if (!client) return {};
+        const result = await client.execute({
+            sql: `
+                WITH season_matches AS (
+                    SELECT p.id_partido, p.goles_rival
+                    FROM partidos p
+                    JOIN temporadas t ON t.id_temporada = p.id_temporada
+                    JOIN competiciones c ON c.id_competicion = p.id_competicion
+                    WHERE t.temporada = ?
+                      AND c.competicion IN ('Liga F', 'Primera Iberdrola', 'UWCL', 'Copa de la Reina', 'Supercopa de España')
+                      AND p.goles_rm IS NOT NULL AND TRIM(CAST(p.goles_rm AS TEXT)) != ''
+                      AND p.goles_rival IS NOT NULL AND TRIM(CAST(p.goles_rival AS TEXT)) != ''
+                      AND date(p.fecha) <= date('now')
+                ),
+                events AS (
+                    SELECT a.id_jugadora,
+                           CASE WHEN a.minutos_jugados > 0 THEN 1 ELSE 0 END AS partidos,
+                           CASE WHEN a.titular = 1 THEN 1 ELSE 0 END AS titularidades,
+                           CASE WHEN a.minutos_jugados > 0 AND m.goles_rival = 0 THEN 1 ELSE 0 END AS porterias_cero,
+                           0 AS goles, 0 AS asistencias
+                    FROM alineaciones a JOIN season_matches m ON m.id_partido = a.id_partido
+                    UNION ALL
+                    SELECT g.goleadora, 0, 0, 0, 1, 0
+                    FROM goles_y_asistencias g JOIN season_matches m ON m.id_partido = g.id_partido
+                    WHERE g.goleadora IS NOT NULL
+                    UNION ALL
+                    SELECT g.asistente, 0, 0, 0, 0, 1
+                    FROM goles_y_asistencias g JOIN season_matches m ON m.id_partido = g.id_partido
+                    WHERE g.asistente IS NOT NULL
+                )
+                SELECT id_jugadora, SUM(partidos) AS partidos, SUM(titularidades) AS titularidades,
+                       SUM(porterias_cero) AS porterias_cero, SUM(goles) AS goles, SUM(asistencias) AS asistencias
+                FROM events
+                GROUP BY id_jugadora
+            `,
+            args: [season],
+        });
+        return Object.fromEntries(result.rows.map((row: any) => [String(row.id_jugadora), {
+            partidos: Number(row.partidos) || 0,
+            titularidades: Number(row.titularidades) || 0,
+            porterias_cero: Number(row.porterias_cero) || 0,
+            goles: Number(row.goles) || 0,
+            asistencias: Number(row.asistencias) || 0,
+        }]));
+    } catch (error) {
+        console.error("Error al obtener los totales de la temporada:", error);
+        return {};
+    }
+}
+
+export const fetchSeasonPlayerTotals = (season: string) =>
+    cached(`players:season-totals:${season}`, TTL.medio, () => fetchSeasonPlayerTotalsUncached(season), { tags: ['players', 'statistics'], remote: false, memoryTtlMs: 0 });
 
 export function isFirstTeamInSeason(player: any, season: string): boolean {
     const info = player?.season_info?.[season];

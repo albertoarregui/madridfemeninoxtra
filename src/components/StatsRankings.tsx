@@ -482,7 +482,6 @@ export default function StatsRankings({
         return Number(value).toLocaleString("es-ES");
     };
     const perGame = (player: any) => {
-        // xG y xA solo existen en partidos con datos de Sofascore: se dividen entre esos partidos
         const games = ["xg", "xa"].includes(currentConfig.primaryKey) ? Number(player.partidos_xg) || 0 : Number(player.games) || 0;
         if (!games) return "—";
         return (Number(player[currentConfig.primaryKey]) / games).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -769,7 +768,6 @@ export default function StatsRankings({
                             <tr>
                                 <th className="rk-pos">#</th>
                                 <th className="rk-player">Jugadora</th>
-                                {isCountStat && <th className="rk-num">Partidos</th>}
                                 {isCountStat && currentConfig.primaryKey !== "partidos" && <th className="rk-num rk-hide-sm">{perGameLabel}</th>}
                                 <th className="rk-value">{showPer90 ? `${primaryLabel} x90'` : primaryLabel} ↓</th>
                             </tr>
@@ -787,7 +785,6 @@ export default function StatsRankings({
                                             </span>
                                         </a>
                                     </td>
-                                    {isCountStat && <td className="rk-num">{(["xg", "xa"].includes(currentConfig.primaryKey) ? player.partidos_xg : player.games) || "—"}</td>}
                                     {isCountStat && currentConfig.primaryKey !== "partidos" && <td className="rk-num rk-hide-sm">{perGame(player)}</td>}
                                     <td className="rk-value"><b className={currentConfig.primaryKey === "valoracion" ? `rk-rating ${ratingTone(Number(player.valoracion) || 0)}` : undefined}>{formatValue(player)}</b>{currentConfig.primaryKey !== "display_ratio" && player.display_ratio && <small>{player.display_ratio}</small>}</td>
                                 </tr>

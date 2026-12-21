@@ -154,6 +154,7 @@ const StadiumsTable: React.FC<StadiumsTableProps> = ({ stadiums }) => {
                 @media (max-width: 640px) {
                     .stadiums-card-grid { grid-template-columns: 1fr; gap: 0.85rem; }
                     .stadium-card__photo { height: 145px; }
+                    .stadium-card__body h3 { white-space: normal; text-wrap: balance; }
                     .stadium-card__body { padding: 0.9rem; }
                     .stadium-card__stats { margin: 0 -0.9rem -0.9rem; }
                 }

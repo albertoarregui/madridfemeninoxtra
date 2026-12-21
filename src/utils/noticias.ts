@@ -70,44 +70,6 @@ export async function getNewsForPlayer(
     return byId.slice(0, limit);
 }
 
-export async function getRecentNewsByFocus(
-    focusType: string,
-    limit = 100,
-): Promise<NoticiaCard[]> {
-    try {
-        const entries = await contentfulClient.getEntries({
-            content_type: "noticia",
-            "fields.focusType": focusType,
-            order: ["-sys.createdAt"],
-            limit,
-        });
-        return entries.items.map(mapNoticia);
-    } catch (e) {
-        console.warn(`[getRecentNewsByFocus:${focusType}] query failed:`, e);
-        return [];
-    }
-}
-
-export function getRecentPlayerNews(limit = 20): Promise<NoticiaCard[]> {
-    return getRecentNewsByFocus("player", limit);
-}
-
-export function groupNewsByReference(
-    news: NoticiaCard[],
-    max = 3,
-): Map<string, NoticiaCard[]> {
-    const map = new Map<string, NoticiaCard[]>();
-    for (const n of news) {
-        if (!n.referenceId) continue;
-        const arr = map.get(n.referenceId) ?? [];
-        if (arr.length < max) {
-            arr.push(n);
-            map.set(n.referenceId, arr);
-        }
-    }
-    return map;
-}
-
 export async function fetchNewsArchive(): Promise<any[]> {
     return cached(`contentful:news:archive-v1:es`, 24 * 60 * 60 * 1000, async () => {
         const entries = await contentfulClient.getEntries({

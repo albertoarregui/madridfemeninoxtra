@@ -74,12 +74,10 @@ export async function fetchGoalsAssistsDirectly(filters?: GoalAssistFilters): Pr
             JOIN
                 temporadas t ON p.id_temporada = t.id_temporada
 
-            -- Goleadora
             LEFT JOIN jugadoras jg ON g.goleadora = jg.id_jugadora
             LEFT JOIN dorsales d_g1 ON (g.goleadora = d_g1.id_jugadora AND p.id_temporada = d_g1.id_temporada)
             LEFT JOIN dorsales d_g2 ON (g.goleadora = d_g2.id_jugadora AND d_g2.id_temporada = (SELECT MAX(id_temporada) FROM dorsales WHERE id_jugadora = g.goleadora))
 
-            -- Asistente
             LEFT JOIN jugadoras ja ON g.asistente = ja.id_jugadora
             LEFT JOIN dorsales d_a1 ON (g.asistente = d_a1.id_jugadora AND p.id_temporada = d_a1.id_temporada)
             LEFT JOIN dorsales d_a2 ON (g.asistente = d_a2.id_jugadora AND d_a2.id_temporada = (SELECT MAX(id_temporada) FROM dorsales WHERE id_jugadora = g.asistente))

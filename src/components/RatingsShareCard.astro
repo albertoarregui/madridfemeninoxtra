@@ -72,19 +72,19 @@ const sections = [
           <p id="mfx-share-card-mode">MIS VALORACIONES</p>
           <h3>{match.club_local} VS {match.club_visitante}</h3>
           <div class="mfx-share-competition">
-            {competitionLogo && <img src={captureSafe(competitionLogo)} alt="" crossorigin="anonymous" />}
+            {competitionLogo && <img data-src={captureSafe(competitionLogo)} alt="" crossorigin="anonymous" />}
             <span>{match.competicion} · {date}</span>
           </div>
         </div>
 
         <div class="mfx-share-match">
           <div class="mfx-share-team">
-            {localLogo && <img src={captureSafe(localLogo)} alt="" crossorigin="anonymous" />}
+            {localLogo && <img data-src={captureSafe(localLogo)} alt="" crossorigin="anonymous" />}
             <strong>{match.club_local}</strong>
           </div>
           <div class="mfx-share-score"><strong>{leftScore}–{rightScore}</strong><span>FINALIZADO</span></div>
           <div class="mfx-share-team">
-            {awayLogo && <img src={captureSafe(awayLogo)} alt="" crossorigin="anonymous" />}
+            {awayLogo && <img data-src={captureSafe(awayLogo)} alt="" crossorigin="anonymous" />}
             <strong>{match.club_visitante}</strong>
           </div>
         </div>
@@ -102,7 +102,7 @@ const sections = [
                   data-average={average ?? ''}
                 >
                   <div class="mfx-share-photo-wrap">
-                    {personPhoto && <img src={captureSafe(personPhoto)} alt="" crossorigin="anonymous" />}
+                    {personPhoto && <img data-src={captureSafe(personPhoto)} alt="" crossorigin="anonymous" />}
                     <span class="mfx-share-mvp" hidden>MVP</span>
                   </div>
                   <div class="mfx-share-person-copy">
@@ -175,6 +175,10 @@ const sections = [
   }
 
   document.getElementById('mfx-rating-share')?.addEventListener('click', () => {
+    dialog?.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((image) => {
+      image.src = image.dataset.src!;
+      image.removeAttribute('data-src');
+    });
     const hasOwnScores = ownScores().size > 0;
     renderCard(hasOwnScores ? 'own' : 'average');
     if (status) status.textContent = '';

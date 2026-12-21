@@ -13,6 +13,9 @@ export default defineConfig({
     '/rivales/estadios': { status: 301, destination: '/estadios' },
     '/calendario': { status: 301, destination: '/partidos' },
     '/home': { status: 301, destination: '/' },
+    '/graficos': { status: 301, destination: '/estadisticas/avanzadas' },
+    '/jugadora': { status: 301, destination: '/jugadoras' },
+    '/jugadora/[slug]': { status: 301, destination: '/jugadoras/[slug]' },
     '/estadisticas/graficos': { status: 301, destination: '/estadisticas/avanzadas' },
     '/comparador/con-sin': { status: 301, destination: '/comparador/sinergias' },
     '/rankings/maximas-goleadoras': { status: 301, destination: '/rankings?estadistica=goles' },
@@ -39,15 +42,11 @@ export default defineConfig({
   },
   adapter: vercel({
     imageService: false,
-    // Las páginas públicas se generan una vez y se sirven desde el almacén ISR.
-    // Las etiquetas de caché las regeneran al cambiar Turso o Contentful.
-    // API, votaciones, valoraciones de partido y próximo partido siguen siendo funciones normales.
     isr: {
       expiration: false,
       exclude: [
         /^\/api(?:\/|$)/,
         /^\/valoraciones(?:\/|$)/,
-        /^\/premios(?:\/|$)/,
         /^\/partidos\/[^/]+\/valoraciones\/?$/,
         /^\/proximo-partido\/?$/,
         /^\/(?:comparador|mercado|plantilla|rankings|search)(?:\/|$)/,

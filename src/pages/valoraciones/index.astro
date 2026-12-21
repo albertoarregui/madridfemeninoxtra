@@ -1,7 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import RatingScoreboard from '../../components/RatingScoreboard.astro';
-import { recentRatingMatches, ratingHref, ratingsOpen } from '../../lib/ratings';
+import { recentRatingMatches, ratingHref, ratingsOpen, secondsUntilRatingsChange } from '../../lib/ratings';
 import { getAssetUrl } from '../../utils/assets';
 import { getCurrentSeason } from '../../utils/season';
 import { breadcrumbSchema } from '../../utils/seo';
@@ -10,6 +10,7 @@ export const prerender=false;
 const season = getCurrentSeason();
 const matches=await recentRatingMatches();
 const [latest,...older]=matches;
+if(matches.length) Astro.response.headers.set('Vercel-CDN-Cache-Control',`max-age=${Math.min(7*24*60*60,secondsUntilRatingsChange(matches))}`);
 const fmt=(d:string)=>new Date(d+'T12:00:00Z').toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',day:'numeric',month:'short',year:'numeric'});
 ---
 <Layout

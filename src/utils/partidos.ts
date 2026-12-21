@@ -1175,7 +1175,6 @@ async function fetchAllGoalsUncached(): Promise<any[]> {
                 t.temporada,
                 c.competicion,
                 COALESCE(j.nombre, g.goleadora) as nombre_goleadora,
-                -- Prioridad: 1. Foto dorsal temporada actual, 2. Foto jugadora, 3. Foto dorsal fallback, 4. Foto jugadora por nombre
                 COALESCE(d1.foto_url, d2.foto_url) as foto_goleadora,
                 COALESCE(ast.nombre, g.asistente) as nombre_asistente,
                 COALESCE(d_ast1.foto_url, d_ast2.foto_url) as foto_asistente
@@ -1186,24 +1185,17 @@ async function fetchAllGoalsUncached(): Promise<any[]> {
             LEFT JOIN clubes cl ON p.id_club_local = cl.id_club
             LEFT JOIN clubes cv ON p.id_club_visitante = cv.id_club
 
-            -- Goleadora: Relación por ID
             LEFT JOIN jugadoras j ON g.goleadora = j.id_jugadora
-            -- Foto de la temporada actual del partido
             LEFT JOIN dorsales d1 ON (g.goleadora = d1.id_jugadora AND p.id_temporada = d1.id_temporada)
-            -- Foto de la última temporada disponible (fallback general)
             LEFT JOIN dorsales d2 ON (g.goleadora = d2.id_jugadora AND d2.id_temporada = (SELECT MAX(id_temporada) FROM dorsales WHERE id_jugadora = g.goleadora))
 
-            -- Asistente: Relación por ID
             LEFT JOIN jugadoras ast ON g.asistente = ast.id_jugadora
-            -- Foto dorsal asistente temporada actual
             LEFT JOIN dorsales d_ast1 ON (g.asistente = d_ast1.id_jugadora AND p.id_temporada = d_ast1.id_temporada)
-            -- Foto dorsal asistente última temporada
             LEFT JOIN dorsales d_ast2 ON (g.asistente = d_ast2.id_jugadora AND d_ast2.id_temporada = (SELECT MAX(id_temporada) FROM dorsales WHERE id_jugadora = g.asistente))
 
             WHERE p.goles_rm IS NOT NULL AND p.goles_rm != ''
               AND p.goles_rival IS NOT NULL AND p.goles_rival != ''
               AND date(p.fecha) <= date('now')
-            -- Deduplicate by goal ID in case joins have multiple matches
             GROUP BY g.id_gol
         `;
 

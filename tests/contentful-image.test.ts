@@ -16,25 +16,25 @@ test('las fotos de Contentful se piden reducidas y en WebP', () => {
     assert.equal(contentfulImageUrl(undefined, { width: 1, height: 1 }), '/og.png');
 });
 
-test('el carrusel y las destacadas de la portada usan la URL reducida y tienen imagen de reserva', () => {
-    for (const file of ['src/components/HistoryCarousel.astro', 'src/pages/index.astro']) {
-        const source = readFileSync(file, 'utf8');
-        assert.match(source, /contentfulImageUrl\(/, file);
-        assert.match(source, /onerror="this\.onerror=null;this\.src='\/og\.png'"/, file);
-    }
-    assert.doesNotMatch(readFileSync('src/components/HistoryCarousel.astro', 'utf8'), /`https:\$\{item\.fields\.featuredImage/);
+test('las stories y las destacadas de la portada usan la URL reducida y tienen imagen de reserva', () => {
+    const home = readFileSync('src/pages/index.astro', 'utf8');
+    const stories = readFileSync('src/components/NewsStories.astro', 'utf8');
+    assert.match(home, /contentfulImageUrl\(/);
+    assert.match(stories, /src=\{sized\(story\.image, 192, 192\)\}/);
+    assert.match(stories, /\?fm=webp&q=72/);
+    for (const source of [home, stories]) assert.match(source, /onerror="this\.onerror=null;this\.src='\/og\.png'"/);
 });
 
-test('el carrusel usa la misma lista de noticias que /noticias', () => {
-    const carousel = readFileSync('src/components/HistoryCarousel.astro', 'utf8');
-    assert.match(carousel, /await fetchNewsArchive\(\)/);
-    assert.doesNotMatch(carousel, /contentfulClient\.getEntries/);
+test('las stories y /noticias leen Contentful a través de la caché', () => {
+    const stories = readFileSync('src/components/NewsStories.astro', 'utf8');
+    assert.match(stories, /await cached\("contentful:home:stories-v3:es"/);
+    assert.match(stories, /tags: \["news", "homepage"/);
     assert.match(readFileSync('src/pages/noticias/index.astro', 'utf8'), /await fetchNewsArchive\(\)/);
     assert.match(readFileSync('src/pages/noticias/[slug].astro', 'utf8'), /src=\{contentfulImageUrl\(featuredImageUrl, \{ width: Math\.min\(featuredImageWidth, 1600\) \}\)\}/);
 });
 
 test('las fotos de Contentful se pintan con <img> para que Vercel no les añada ?dpl=', () => {
-    for (const file of ['src/components/HistoryCarousel.astro', 'src/pages/index.astro', 'src/pages/noticias/[slug].astro']) {
+    for (const file of ['src/components/NewsStories.astro', 'src/pages/index.astro', 'src/pages/noticias/[slug].astro']) {
         assert.doesNotMatch(readFileSync(file, 'utf8'), /<Image\b/, file);
     }
     assert.doesNotMatch(readFileSync('src/components/PlayerOfTheMonthWidget.astro', 'utf8'), /<Image\s+src=\{externalImageUrl\}/);

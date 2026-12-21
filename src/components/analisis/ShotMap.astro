@@ -1,7 +1,4 @@
 ---
-// Mapa de tiros sobre un campo en SVG.
-// mode "partido": campo completo; el Madrid ataca hacia la derecha y el rival hacia la izquierda.
-// mode "jugadora": medio campo vertical con los tiros de una jugadora.
 import type { Tiro } from "../../utils/analisis";
 interface Props { tiros: Tiro[]; mode?: "partido" | "jugadora"; rivalName?: string; }
 const { tiros, mode = "partido", rivalName = "Rival" } = Astro.props;
@@ -12,9 +9,7 @@ const r = (t: Tiro) => 0.9 + Math.sqrt(Math.max(t.xg ?? 0.05, 0.02)) * 3.2;
 const label = (t: Tiro) => `${t.jugadora} · ${t.minuto ?? ""}${t.minuto_anadido ? `+${t.minuto_anadido}` : ""}' · ${RESULT[t.resultado] ?? t.resultado}${t.parte_cuerpo ? ` · ${BODY[t.parte_cuerpo] ?? t.parte_cuerpo}` : ""}${t.xg != null ? ` · xG ${t.xg.toLocaleString("es-ES", { maximumFractionDigits: 2 })}` : ""}`;
 const cls = (t: Tiro) => ["sm-shot", t.es_rm ? "is-rm" : "is-rival", `is-${t.resultado === "goal" ? "goal" : t.resultado === "save" ? "target" : "off"}`].join(" ");
 
-// Partido: viewBox 105 x 68
 const posPartido = (t: Tiro) => t.es_rm ? { cx: 105 - t.x * 1.05, cy: t.y * 0.68 } : { cx: t.x * 1.05, cy: 68 - t.y * 0.68 };
-// Jugadora: medio campo vertical, viewBox 68 x 52.5 (portería arriba)
 const posJugadora = (t: Tiro) => ({ cx: t.y * 0.68, cy: t.x * 1.05 });
 
 const sum = (arr: Tiro[]) => arr.reduce((a, t) => a + (t.xg ?? 0), 0);

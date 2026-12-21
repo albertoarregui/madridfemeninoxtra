@@ -97,6 +97,8 @@ function pills(label: string, options: Array<{ value: string; label: string; log
     const wrap = el("div", "pt-filter pt-filter-grow");
     wrap.append(el("span", "pt-filter-label", label));
     const box = el("div", "pt-pills");
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", label);
     options.forEach((option) => {
         const pill = el("button", `pt-pill${option.value === value ? " is-active" : ""}`);
         pill.type = "button";
@@ -148,15 +150,19 @@ function radarSvg(axes: Array<{ label: string; display: string; ratio: number }>
     const labels = axes.map((a, i) => {
         const [x, y] = point(i, radius + 30);
         const anchor = Math.abs(x - center) < 8 ? "middle" : x > center ? "start" : "end";
-        return `<text x="${x}" y="${y - 6}" text-anchor="${anchor}" class="pt-radar-label">${a.label}</text>` +
+        const words = a.label.split(" ");
+        const lines = a.label.length > 13 && words.length > 1
+            ? [words.slice(0, Math.ceil(words.length / 2)).join(" "), words.slice(Math.ceil(words.length / 2)).join(" ")]
+            : [a.label];
+        const label = lines.map((line, k) => `<tspan x="${x}" y="${y - 6 - (lines.length - 1 - k) * 12}">${line}</tspan>`).join("");
+        return `<text text-anchor="${anchor}" class="pt-radar-label">${label}</text>` +
             `<text x="${x}" y="${y + 10}" text-anchor="${anchor}" class="pt-radar-value">${a.display}</text>`;
     }).join("");
-    return `<svg viewBox="-40 -10 ${size + 80} ${size + 20}" role="img" aria-label="Perfil de rendimiento">${rings}${spokes}<polygon points="${shape}" class="pt-radar-shape"/>${labels}</svg>`;
+    return `<svg viewBox="-50 -10 ${size + 100} ${size + 20}" role="img" aria-label="Perfil de rendimiento">${rings}${spokes}<polygon points="${shape}" class="pt-radar-shape"/>${labels}</svg>`;
 }
 
 function radarAxes(data: Data, matches: Match[]) {
     const minutes = sum(matches, "minutos");
-    // Goles y asistencias existen en todos los partidos; el resto solo donde hay estadísticas detalladas
     const detailed = matches.filter((m) => m.pases_totales != null || m.toques != null);
     const detailedMinutes = sum(detailed, "minutos");
     const per90 = (field: string) => {
@@ -208,7 +214,6 @@ function radarAxes(data: Data, matches: Match[]) {
             rate("P. CLAVE/90", "pases_clave", 3),
         ];
     }
-    // Centrocampistas (y posiciones sin clasificar)
     return [
         share("% PASE", passPct),
         rate("P. CLAVE/90", "pases_clave", 3),

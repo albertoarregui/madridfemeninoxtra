@@ -1,5 +1,3 @@
-// Datos de análisis importados de Sofascore: mapa de tiros, posiciones medias,
-// gráfico de dominio y mapas de calor.
 
 export interface Tiro {
     es_rm: boolean;
@@ -7,12 +5,12 @@ export interface Tiro {
     jugadora: string;
     minuto: number | null;
     minuto_anadido: number | null;
-    resultado: string;        // goal | save | miss | block | post
+    resultado: string;
     situacion: string | null;
     parte_cuerpo: string | null;
     xg: number | null;
-    x: number;                // distancia a la línea de gol atacada (0-100 del largo)
-    y: number;                // 0-100 a lo ancho
+    x: number;
+    y: number;
 }
 
 export interface PosicionMedia {
@@ -26,7 +24,7 @@ export interface PosicionMedia {
 export interface ValorPeriodo { clave: string; rm: number | null; rival: number | null; rm_total?: number | null; rival_total?: number | null; }
 
 export interface AnalisisPartido {
-    periodos: Record<string, ValorPeriodo[]>;   // '1ST', '2ND', 'ALL'...
+    periodos: Record<string, ValorPeriodo[]>;
     tiros: Tiro[];
     posiciones: PosicionMedia[];
     dominio: { minuto: number; valor: number }[];

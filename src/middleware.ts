@@ -6,8 +6,8 @@ import { secondsUntilNextSeason } from "./utils/season";
 
 const SIN_CACHE = [/^\/api\//];
 const VOTOS_PARTIDO = /^\/valoraciones\/[^/]+\/?$/;
-const VOTOS_LISTAS = /^\/(?:valoraciones|premios)\/?$/;
-const REQUIERE_CLERK = /^\/api\/(?:season-awards|valoraciones(?:\/|$))/;
+const VOTOS_LISTAS = /^\/valoraciones\/?$/;
+const REQUIERE_CLERK = /^\/api\/season-awards(?:\/|$)/;
 
 const CACHE_LARGA = [
     /^\/(aviso-legal|politica-cookies|politica-privacidad|terminos-condiciones|sobre-nosotros|contacto)/,
@@ -15,8 +15,6 @@ const CACHE_LARGA = [
     /^\/la-fabrica(?:\/|$)/,
 ];
 
-// Turso y Contentful invalidan por etiqueta cuando cambia un dato; estos TTL
-// son una red de seguridad para evitar regeneraciones periódicas sin cambios.
 const CACHE_CORTA_S = 7 * 24 * 60 * 60;
 const SWR_S = 30 * 24 * 60 * 60;
 const CACHE_LARGA_S = 30 * 24 * 60 * 60;

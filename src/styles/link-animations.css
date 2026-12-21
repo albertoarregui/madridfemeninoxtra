@@ -2,53 +2,69 @@
 @import "./calendar-birthday-polish.css";
 
 :root {
-    --mfx-link-fill-start: #c99734;
-    --mfx-link-fill-mid: #d4a843;
-    --mfx-link-fill-end: #e0b95a;
+    --mfx-link-line: rgb(var(--l-gold, 212, 168, 67));
+    --mfx-link-duration: 400ms;
+    --mfx-link-easing: cubic-bezier(0.65, 0, 0.35, 1);
     --mfx-link-fill-duration: 380ms;
     --mfx-link-fill-easing: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.page-wrapper :where(p, blockquote, figcaption, dd, dt) a[href],
-.news-article-rich-text a[href] {
-    background-image: linear-gradient(
-        90deg,
-        var(--mfx-link-fill-start) 0%,
-        var(--mfx-link-fill-mid) 55%,
-        var(--mfx-link-fill-end) 100%
-    ) !important;
+:is(.page-wrapper :where(p, blockquote, figcaption, dd, dt, .legal-body, .watch-content, .ficha-texto, .cronica-cuerpo, .mfx-entity-text, .match-links, .cx-links, .player-related-links, .mfx-rating-empty) a[href], .news-article-rich-text a[href], .contact-email, .source-link, .milestone-match-link):not(.entity-link, [class*="btn"], [class*="cta"], [class*="card"], .podium-name a, :has(img, svg, div)) {
+    display: inline;
+    padding: 0.1em 0.4em !important;
+    margin: 0 0.1em !important;
+    border: 0 !important;
+    color: var(--mfx-link-line) !important;
+    text-decoration: none !important;
+    background-image:
+        linear-gradient(var(--mfx-link-line) 0 0),
+        linear-gradient(var(--mfx-link-line) 0 0),
+        linear-gradient(var(--mfx-link-line) 0 0),
+        linear-gradient(var(--mfx-link-line) 0 0) !important;
+    background-position: 0 0, 0 0, 100% 100%, 100% 100% !important;
+    background-size: 0.5em 1.5px, 1.5px 0.5em, 0.5em 1.5px, 1.5px 0.5em !important;
     background-repeat: no-repeat !important;
-    background-position: center bottom !important;
-    background-size: 100% 0% !important;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
-    transition:
-        background-size var(--mfx-link-fill-duration) var(--mfx-link-fill-easing),
-        color 180ms ease !important;
+    transition: background-size var(--mfx-link-duration) var(--mfx-link-easing) !important;
 }
 
-@media (hover: hover) and (pointer: fine) {
-    .page-wrapper :where(p, blockquote, figcaption, dd, dt) a[href]:hover,
-    .news-article-rich-text a[href]:hover {
-        background-size: 100% 100% !important;
-        color: #ffffff !important;
-        text-decoration-color: transparent !important;
-    }
+:is(.contact-email, .source-link, .legal-contact-box a, .match-links a, .cx-links a, .player-related-links a, .milestone-match-link) {
+    display: inline-block !important;
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
-.page-wrapper :where(p, blockquote, figcaption, dd, dt) a[href]:focus-visible,
-.page-wrapper :where(p, blockquote, figcaption, dd, dt) a[href]:active,
-.news-article-rich-text a[href]:focus-visible,
-.news-article-rich-text a[href]:active {
-    background-size: 100% 100% !important;
-    color: #ffffff !important;
-    text-decoration-color: transparent !important;
+:is(.page-wrapper :where(p, blockquote, figcaption, dd, dt, .legal-body, .watch-content, .ficha-texto, .cronica-cuerpo, .mfx-entity-text, .match-links, .cx-links, .player-related-links, .mfx-rating-empty) a[href], .news-article-rich-text a[href], .contact-email, .source-link, .milestone-match-link):not(.entity-link, [class*="btn"], [class*="cta"], [class*="card"], .podium-name a, :has(img, svg, div)):is(:hover, :focus-visible, :active) {
+    background-size: 100% 1.5px, 1.5px 100%, 100% 1.5px, 1.5px 100% !important;
 }
 
-.page-wrapper :where(p, blockquote, figcaption, dd, dt) a[href]:focus-visible,
-.news-article-rich-text a[href]:focus-visible {
-    outline: 2px solid rgba(212, 168, 67, 0.72);
-    outline-offset: 2px;
+:is(.entity-link:not(.mvp-name-badge), .podium-name a, .tc-name a, .hero-back-link, .news-breadcrumb a, .mfx-footer-column > a:not(.mfx-footer-brand__link), .footer-legal-row a, td.is-left > a):not(.hero-back-link) {
+    position: relative;
+    text-decoration: none;
+}
+
+:is(.entity-link:not(.mvp-name-badge), .podium-name a, .tc-name a, .hero-back-link, .news-breadcrumb a, .mfx-footer-column > a:not(.mfx-footer-brand__link), .footer-legal-row a, td.is-left > a)::after {
+    content: "";
+    position: absolute;
+    inset: -0.2em -0.45em;
+    pointer-events: none;
+    background-image:
+        linear-gradient(var(--mfx-link-line) 0 0),
+        linear-gradient(var(--mfx-link-line) 0 0),
+        linear-gradient(var(--mfx-link-line) 0 0),
+        linear-gradient(var(--mfx-link-line) 0 0);
+    background-position: 0 0, 0 0, 100% 100%, 100% 100%;
+    background-size: 0 1.5px, 1.5px 0, 0 1.5px, 1.5px 0;
+    background-repeat: no-repeat;
+    opacity: 0;
+    transition: background-size var(--mfx-link-duration) var(--mfx-link-easing), opacity 0.15s ease;
+}
+
+:is(.entity-link:not(.mvp-name-badge), .podium-name a, .tc-name a, .hero-back-link, .news-breadcrumb a, .mfx-footer-column > a:not(.mfx-footer-brand__link), .footer-legal-row a, td.is-left > a):is(:hover, :focus-visible)::after {
+    background-size: 100% 1.5px, 1.5px 100%, 100% 1.5px, 1.5px 100%;
+    opacity: 1;
 }
 
 .mfx-google-news-banner__cta::before {
@@ -68,17 +84,9 @@
     transform: scaleY(1) !important;
 }
 
-@media (hover: none), (pointer: coarse) {
-    .page-wrapper :where(p, blockquote, figcaption, dd, dt) a[href],
-    .news-article-rich-text a[href] {
-        --mfx-link-fill-duration: 220ms;
-        -webkit-tap-highlight-color: rgba(212, 168, 67, 0.16);
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .page-wrapper :where(p, blockquote, figcaption, dd, dt) a[href],
-    .news-article-rich-text a[href],
+    :is(.page-wrapper :where(p, blockquote, figcaption, dd, dt, .legal-body, .watch-content, .ficha-texto, .cronica-cuerpo, .mfx-entity-text, .match-links, .cx-links, .player-related-links, .mfx-rating-empty) a[href], .news-article-rich-text a[href], .contact-email, .source-link, .milestone-match-link):not(.entity-link, [class*="btn"], [class*="cta"], [class*="card"], .podium-name a, :has(img, svg, div)),
+    :is(.entity-link:not(.mvp-name-badge), .podium-name a, .tc-name a, .hero-back-link, .news-breadcrumb a, .mfx-footer-column > a:not(.mfx-footer-brand__link), .footer-legal-row a, td.is-left > a)::after,
     .mfx-google-news-banner__cta::before {
         transition-duration: 0.01ms !important;
     }

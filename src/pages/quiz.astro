@@ -1,0 +1,128 @@
+---
+import Layout from "../layouts/Layout.astro";
+import "../styles/quiz.css";
+import { BASE_POINTS, MAX_POINTS, SECONDS, SPEED_POINTS } from "../lib/quiz";
+import { fetchQuizBank } from "../utils/quiz";
+import { breadcrumbSchema } from "../utils/seo";
+
+let data = "";
+try {
+    data = JSON.stringify(await fetchQuizBank()).replace(/</g, "\\u003c");
+} catch (error) {
+    console.error("Error preparando el quiz:", error);
+    Astro.response.status = 503;
+}
+
+const rounds = [
+    { title: "La foto", text: "¿Quién es la jugadora?" },
+    { title: "El dorsal", text: "¿Quién llevó ese número?" },
+    { title: "El duelo", text: "¿Cuál tiene mejores cifras?" },
+    { title: "El partido", text: "¿Cómo acabó?" },
+    { title: "Las pistas", text: "Tres pistas, una jugadora" },
+];
+const rules = [
+    { title: "Uno nuevo cada día", text: "Cinco preguntas de dificultad creciente, iguales para todos. Cambian a medianoche, hora peninsular." },
+    { title: `Hasta ${MAX_POINTS} puntos`, text: `Cada acierto suma ${BASE_POINTS} puntos y hasta ${SPEED_POINTS} más si respondes rápido. Tienes ${SECONDS} segundos por pregunta.` },
+    { title: "Mantén la racha", text: "Juega cada día para alargarla. Se guarda en este navegador, sin necesidad de registrarte." },
+];
+---
+
+<Layout
+    title="Quiz del Real Madrid Femenino: 5 preguntas cada día | Madrid Femenino Xtra"
+    description="Pon a prueba lo que sabes del Real Madrid Femenino: cinco preguntas nuevas cada día sobre jugadoras, dorsales, goles y partidos. Suma puntos y mantén tu racha."
+    showMatchCountdown={false}
+>
+    <script type="application/ld+json" slot="head" set:html={JSON.stringify(breadcrumbSchema([{ name: "Inicio", path: "/" }, { name: "Quiz", path: "/quiz" }]))} />
+
+    <main class="qz">
+        <header class="page-header-container qz-header">
+            <h1 class="landing-title">QUIZ</h1>
+            <p class="landing-subtitle">Cinco preguntas al día sobre el Real Madrid Femenino</p>
+        </header>
+
+        {data ? (
+            <section class="qz-stage mfx-framed" data-quiz aria-label="Quiz del día"><span class="mfx-frame" aria-hidden="true"></span>
+                <div class="qz-view qz-intro" data-view="intro">
+                    <p class="qz-eyebrow" data-f="date">Quiz del día</p>
+                    <h2 class="qz-heading" data-f="intro-title">¿Cuánto sabes del Real Madrid Femenino?</h2>
+                    <ol class="qz-rounds">
+                        {rounds.map((round) => <li><strong>{round.title}</strong><span>{round.text}</span></li>)}
+                    </ol>
+                    <label class="pt-toggle qz-clock">
+                        <input type="checkbox" data-f="clock" checked />
+                        <span class="pt-toggle-track" aria-hidden="true"></span>
+                        <span class="qz-clock-label">Jugar con reloj</span>
+                    </label>
+                    <div class="qz-actions">
+                        <button type="button" class="qz-btn is-gold" data-do="daily" disabled>Empezar</button>
+                        <button type="button" class="qz-btn" data-do="free" disabled>Partida libre</button>
+                    </div>
+                    <dl class="qz-stats">
+                        <div><dd data-stat="streak">0</dd><dt>Racha</dt></div>
+                        <div><dd data-stat="best">0</dd><dt>Mejor racha</dt></div>
+                        <div><dd data-stat="played">0</dd><dt>Jugados</dt></div>
+                        <div><dd data-stat="record">0</dd><dt>Récord</dt></div>
+                    </dl>
+                    <noscript><p class="qz-note">Activa JavaScript para jugar.</p></noscript>
+                </div>
+
+                <div class="qz-view qz-play" data-view="play" hidden>
+                    <div class="qz-top">
+                        <ol class="qz-progress" data-f="progress" aria-hidden="true">{rounds.map(() => <li></li>)}</ol>
+                        <p class="qz-points"><b data-f="points">0</b> puntos</p>
+                    </div>
+                    <div class="qz-timer" data-f="timer"><span class="qz-timer-track"><i data-f="bar"></i></span><b data-f="seconds">{SECONDS}</b></div>
+                    <p class="qz-eyebrow" data-f="round"></p>
+                    <h2 class="qz-question" data-f="question" tabindex="-1"></h2>
+                    <div class="qz-board" data-f="board">
+                        <div class="qz-media" data-f="media"></div>
+                        <div class="qz-options" data-f="options" role="group" aria-label="Respuestas"></div>
+                    </div>
+                    <div class="qz-feedback" data-f="feedback" hidden>
+                        <div class="qz-fact" role="status"><strong data-f="verdict"></strong><p data-f="fact"></p></div>
+                        <div class="qz-actions">
+                            <a class="qz-more" data-f="more" target="_blank" rel="noopener">Ver ficha</a>
+                            <button type="button" class="qz-btn is-gold" data-do="next">Siguiente</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="qz-view qz-result" data-view="result" hidden>
+                    <p class="qz-eyebrow" data-f="result-label"></p>
+                    <h2 class="qz-heading" data-f="result-title" tabindex="-1"></h2>
+                    <p class="qz-score"><b data-f="total">0</b><span data-f="total-max"></span></p>
+                    <ol class="qz-review" data-f="review"></ol>
+                    <p class="qz-streak" data-f="streak-line"></p>
+                    <div class="qz-actions" data-f="share-row">
+                        <button type="button" class="qz-btn is-gold" data-do="share">Compartir imagen</button>
+                        <button type="button" class="qz-btn" data-do="copy">Copiar resultado</button>
+                    </div>
+                    <div class="qz-actions">
+                        <button type="button" class="qz-btn" data-do="free">Partida libre</button>
+                        <button type="button" class="qz-btn" data-do="home" data-f="home">Volver al quiz del día</button>
+                    </div>
+                    <p class="qz-note" data-f="message" role="status"></p>
+                    <p class="qz-next" data-f="next-quiz">Próximo quiz en <b data-f="countdown">00:00:00</b></p>
+                </div>
+                <script is:inline type="application/json" data-quiz-bank set:html={data} />
+            </section>
+        ) : (
+            <p class="qz-stage qz-note">El quiz no está disponible ahora mismo. Vuelve a intentarlo en unos minutos.</p>
+        )}
+
+        <section class="qz-rules" aria-label="Cómo se juega">
+            {rules.map((rule) => (
+                <article class="mfx-framed"><span class="mfx-frame" aria-hidden="true"></span>
+                    <h2>{rule.title}</h2>
+                    <p>{rule.text}</p>
+                </article>
+            ))}
+        </section>
+    </main>
+</Layout>
+
+<script>
+    import { setupQuiz } from "../lib/quiz-game";
+    setupQuiz();
+    document.addEventListener("astro:page-load", setupQuiz);
+</script>

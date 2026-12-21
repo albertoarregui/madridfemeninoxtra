@@ -216,17 +216,19 @@ test('ratings archive shows every match without a competition selector', () => {
   assert.match(page, /older\.map\(match=>/);
 });
 
-test('reader votes are authenticated, deduplicated, and cannot select the coach as MVP', () => {
+test('reader votes need no account, are deduplicated and limited per connection, and cannot select the coach as MVP', () => {
   const api = read('src/pages/api/valoraciones/[id].ts');
   const db = read('src/lib/ratings.ts');
-  assert.match(api, /locals.currentUser/);
+  assert.doesNotMatch(api, /currentUser|export const GET/);
+  assert.match(api, /VOTER\.test\(voter\)/);
+  assert.match(api, /MAX_VOTERS_PER_ADDRESS/);
   assert.match(api, /origin'\)!==url.origin/);
   assert.match(api, /mvpCount>1/);
   assert.match(api, /mvp && subject < 0/);
   assert.match(api, /lastUpdate/);
   assert.match(api, /db.batch\(statements,'write'\)/);
   assert.match(db, /PRIMARY KEY\(match_id,user_id,subject_id\)/);
-  assert.match(db, /const opening = startTimeUTC\(m\) \+ 2 \* 60/);
+  assert.match(db, /OPENS_AFTER_MS=2\*60/);
 });
 
 test('fan ratings use the current season and shared gold editorial styling', () => {
@@ -381,8 +383,19 @@ test('homepage keeps only first-team players and removes the requested secondary
 
   assert.doesNotMatch(home, /MAPA DE JUGADORAS|MAPA DE ESTADIOS|Ver plantilla|<GaleriasSection/);
   assert.match(players, /id_categoria === 4/);
-  assert.match(players, /primera plantilla/);
+  assert.match(players, /PLANTILLA \{season\}/);
+  assert.match(players, /La plantilla del Real Madrid Femenino \{season\}/);
   assert.doesNotMatch(players, /setInterval|jugScrollInterval|fetchCoachesDirectly/);
+});
+
+test('home news stories are cached, preview in a dialog and keep real links', () => {
+  const home = read('src/pages/index.astro');
+  const stories = read('src/components/NewsStories.astro');
+  assert.match(home, /<NewsStories games=\{gamesData\} \/>\s*<ResumenEstadisticas \/>/);
+  assert.match(stories, /await cached\("contentful:home:stories/);
+  assert.match(stories, /href=\{`\/noticias\/\$\{story\.slug\}`\}/);
+  assert.match(stories, /<dialog/);
+  assert.doesNotMatch(stories, /fetch\(|setInterval/);
 });
 
 test('newsletter endpoints and cron stay removed', () => {

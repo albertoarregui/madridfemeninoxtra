@@ -21,3 +21,8 @@ test('la captura reutiliza los datos ya renderizados y carga html2canvas solo al
   assert.match(card, /await import\('html2canvas'\)/);
   assert.doesNotMatch(card, /^\s*import html2canvas/m);
 });
+
+test('las fotos de la tarjeta se piden solo al abrir compartir', () => {
+  assert.doesNotMatch(card, /<img src=\{captureSafe/);
+  assert.match(card, /img\[data-src\]/);
+});
