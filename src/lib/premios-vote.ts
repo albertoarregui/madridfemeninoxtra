@@ -12,7 +12,7 @@ export function setupPremios() {
 
     const field = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-f="${name}"]`)!;
     const inputs = [...root.querySelectorAll<HTMLInputElement>("input[data-award]")];
-    const submit = field<HTMLButtonElement>("submit"), login = field<HTMLButtonElement>("login"), note = field("note"), message = field("message");
+    const submit = field<HTMLButtonElement>("submit"), note = field("note"), message = field("message");
     const dialog = root.querySelector<HTMLDialogElement>("dialog")!, screen = field("screen");
     const clerk = () => (window as any).Clerk;
 
@@ -31,13 +31,11 @@ export function setupPremios() {
         for (const input of inputs) input.disabled = phase === "closed" || sending;
         root!.dataset.phase = phase;
         field("count").textContent = `${total} de ${AWARDS.length} categorías votadas`;
-        login.hidden = phase === "closed" || signedIn;
-        submit.hidden = phase === "open" && !signedIn;
-        submit.disabled = phase !== "open" || total === 0 || sending || isSent();
+        submit.disabled = phase !== "open" || !signedIn || total === 0 || sending || isSent();
         submit.textContent = phase === "before" ? `Se abre el ${dateText(EDITION.opens)}` : phase === "closed" ? "Votación cerrada" : sending ? "Enviando…" : isSent() ? "Voto enviado" : saved.sent ? "Actualizar voto" : "Enviar voto";
-        note.textContent = phase === "before" ? signedIn ? "Ya estás dentro. Puedes dejar tu voto preparado: se guarda en este navegador." : "Regístrate ya con Google y deja tu voto preparado: se guarda en este navegador."
+        note.textContent = phase === "before" ? signedIn ? "Ya estás dentro. Puedes dejar tu voto preparado: se guarda en este navegador." : "Puedes dejar tu voto preparado: se guarda en este navegador. Para enviarlo tendrás que iniciar sesión desde el menú."
             : phase === "closed" ? "Gracias por participar."
-            : signedIn ? `Un voto por persona. Puedes cambiarlo hasta el ${dateText(EDITION.closes)}.` : "Regístrate con Google para votar: así solo hay un voto por persona.";
+            : signedIn ? `Un voto por persona. Puedes cambiarlo hasta el ${dateText(EDITION.closes)}.` : "Para votar, inicia sesión desde el menú: así solo hay un voto por persona.";
     }
 
     function tick() {
