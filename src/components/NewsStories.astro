@@ -292,15 +292,13 @@ const data = JSON.stringify(
 </script>
 
 <style>
-    .nst { --ring: clamp(72px, 7vw, 96px); display: flex; align-items: center; gap: 0.5rem; width: 100%; }
+    .nst { --ring: clamp(72px, 7vw, 96px); --edge: clamp(1rem, 2.2vw, 2.5rem); position: relative; width: 100%; }
     .nst-row {
-        display: flex; flex: 1; gap: clamp(0.6rem, 1.4vw, 1.25rem); min-width: 0; margin: 0; padding: 8px 4px; list-style: none;
+        display: flex; gap: clamp(0.6rem, 1.4vw, 1.25rem); margin: 0; padding: 8px var(--edge); scroll-padding-inline: var(--edge); list-style: none;
         overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain;
     }
     .nst-row::-webkit-scrollbar { display: none; }
-    .nst-row > li { flex: 0 0 calc(var(--ring) + 24px); scroll-snap-align: start; }
-    .nst-row > li:first-child { margin-left: auto; }
-    .nst-row > li:last-child { margin-right: auto; }
+    .nst-row > li { flex: 1 0 calc(var(--ring) + 24px); scroll-snap-align: start; }
 
     .nst-story { display: grid; justify-items: center; gap: 0.3rem; text-align: center; text-decoration: none; transition: transform 0.3s ease; }
     .nst-ring {
@@ -353,6 +351,11 @@ const data = JSON.stringify(
     }
     .nst-arrow:hover { border-color: rgba(212, 168, 67, 0.5); background: rgba(212, 168, 67, 0.18); color: rgb(var(--l-gold, 212, 168, 67)); transform: scale(1.05); }
     .nst-arrow:disabled { opacity: 0.3; pointer-events: none; }
+    .nst > .nst-arrow { position: absolute; top: calc(8px + var(--ring) / 2); z-index: 2; background: rgba(8, 16, 34, 0.82); color: #d4a843; transform: translateY(-50%); transition: opacity 0.25s ease, border-color 0.25s ease, background 0.25s ease; }
+    .nst > .nst-arrow:first-child { left: 0.6rem; }
+    .nst > .nst-row + .nst-arrow { right: 0.6rem; }
+    .nst > .nst-arrow:hover { background: rgb(8, 16, 34); transform: translateY(-50%) scale(1.05); }
+    .nst > .nst-arrow:disabled { opacity: 0; }
     .nst.is-static > .nst-arrow { display: none; }
 
     :global(html.nst-open) { overflow: hidden; }
