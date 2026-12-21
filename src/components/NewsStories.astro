@@ -210,7 +210,6 @@ const data = JSON.stringify(
         const row = root.querySelector<HTMLElement>("[data-stories-row]")!;
         const dialog = root.querySelector<HTMLDialogElement>("[data-stories-dialog]")!;
         const stories: StoryData[] = JSON.parse(root.querySelector("[data-stories-data]")!.textContent || "[]");
-        const links = [...root.querySelectorAll<HTMLAnchorElement>("[data-story]")];
         const field = <T extends HTMLElement>(name: string) => dialog.querySelector<T>(`[data-f="${name}"]`)!;
         const steps = [...dialog.querySelectorAll<HTMLButtonElement>("[data-stories-step]")];
         const scrollers = [...root.querySelectorAll<HTMLButtonElement>("[data-stories-scroll]")];
@@ -218,7 +217,7 @@ const data = JSON.stringify(
 
         const paintSeen = () => {
             const seen = readSeen();
-            links.forEach((link) => link.classList.toggle("is-seen", seen.includes(link.dataset.slug!)));
+            row.querySelectorAll<HTMLAnchorElement>("[data-story]").forEach((link) => link.classList.toggle("is-seen", seen.includes(link.dataset.slug!)));
         };
         const markSeen = (slug: string) => {
             try { localStorage.setItem(SEEN_KEY, JSON.stringify([slug, ...readSeen().filter((item) => item !== slug)].slice(0, 60))); } catch {}
@@ -250,13 +249,15 @@ const data = JSON.stringify(
             markSeen(story.slug);
         };
 
-        links.forEach((link, index) => link.addEventListener("click", (event) => {
-            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !stories[index]) return;
+        row.addEventListener("click", (event) => {
+            const link = (event.target as Element).closest<HTMLAnchorElement>("[data-story]");
+            const index = Number(link?.dataset.story);
+            if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !stories[index]) return;
             event.preventDefault();
             show(index);
             dialog.showModal();
             document.documentElement.classList.add("nst-open");
-        }));
+        });
         steps.forEach((button) => button.addEventListener("click", () => show(current + Number(button.dataset.storiesStep))));
         dialog.querySelector("[data-stories-close]")!.addEventListener("click", () => dialog.close());
         dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
@@ -275,16 +276,68 @@ const data = JSON.stringify(
             if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) show(current + (dx < 0 ? 1 : -1));
         });
 
-        const updateArrows = () => {
-            const max = row.scrollWidth - row.clientWidth;
-            root.classList.toggle("is-static", max <= 4);
-            scrollers.forEach((button) => { button.disabled = button.dataset.storiesScroll === "-1" ? row.scrollLeft <= 4 : row.scrollLeft >= max - 4; });
+        const SPEED = 45, TOUCH_REST = 3000;
+        const originals = [...row.children] as HTMLElement[];
+        const still = matchMedia("(prefers-reduced-motion: reduce)");
+        let copies = 1, period = 0, position = 0, glide = 0, last = 0, restUntil = 0;
+        let hovering = false, touching = false, focused = false, visible = true;
+        const wrap = (value: number) => (period > 0 ? ((value % period) + period) % period || period : value);
+
+        const measure = () => {
+            const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+            const next = originals.reduce((total, item) => total + item.offsetWidth + gap, 0);
+            const needed = Math.ceil((row.clientWidth + gap) / next) + 1;
+            for (; copies < needed; copies++) {
+                row.append(...originals.map((item) => {
+                    const clone = item.cloneNode(true) as HTMLElement;
+                    clone.setAttribute("aria-hidden", "true");
+                    clone.querySelectorAll("a").forEach((link) => { link.tabIndex = -1; });
+                    return clone;
+                }));
+            }
+            if (period > 0) position = (position / period) * next;
+            period = next;
+            position = wrap(position);
+            row.scrollLeft = position;
         };
-        scrollers.forEach((button) => button.addEventListener("click", () => row.scrollBy({ left: Number(button.dataset.storiesScroll) * row.clientWidth * 0.8, behavior: "smooth" })));
-        row.addEventListener("scroll", updateArrows, { passive: true });
-        new ResizeObserver(updateArrows).observe(row);
+        const step = (time: number) => {
+            if (!root.isConnected) return;
+            const elapsed = Math.min(time - last, 100) / 1000;
+            last = time;
+            const held = hovering || touching || focused || dialog.open || time < restUntil;
+            if (Math.abs(glide) > 0.5) {
+                const move = glide * Math.min(1, elapsed * 7);
+                glide -= move;
+                position = wrap(position + move);
+                row.scrollLeft = position;
+            } else if (visible && !held && !still.matches) {
+                position = wrap(position + SPEED * elapsed);
+                row.scrollLeft = position;
+            }
+            requestAnimationFrame(step);
+        };
+
+        scrollers.forEach((button) => button.addEventListener("click", () => { glide = Number(button.dataset.storiesScroll) * row.clientWidth * 0.8; }));
+        row.addEventListener("scroll", () => {
+            if (!(hovering || touching || focused || performance.now() < restUntil) || Math.abs(glide) > 0.5) return;
+            position = row.scrollLeft;
+            if (position <= 0 || position >= row.scrollWidth - row.clientWidth - 1) {
+                position = wrap(position);
+                row.scrollLeft = position;
+            }
+        }, { passive: true });
+        row.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") hovering = true; });
+        row.addEventListener("pointerleave", () => { hovering = false; });
+        row.addEventListener("touchstart", () => { touching = true; glide = 0; }, { passive: true });
+        ["touchend", "touchcancel"].forEach((name) => row.addEventListener(name, () => { touching = false; restUntil = performance.now() + TOUCH_REST; }, { passive: true }));
+        row.addEventListener("focusin", () => { focused = Boolean(row.querySelector(":focus-visible")); });
+        row.addEventListener("focusout", () => { focused = false; });
+        new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(root);
+        root.classList.add("is-loop");
+        new ResizeObserver(measure).observe(row);
+        measure();
+        requestAnimationFrame((time) => { last = time; step(time); });
         paintSeen();
-        updateArrows();
     }
     setupStories();
     document.addEventListener("astro:page-load", setupStories);
@@ -298,9 +351,8 @@ const data = JSON.stringify(
         overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain;
     }
     .nst-row::-webkit-scrollbar { display: none; }
+    .nst.is-loop .nst-row { padding-inline: 0; scroll-snap-type: none; }
     .nst-row > li { flex: 0 0 calc(var(--ring) + 24px); scroll-snap-align: start; }
-    .nst-row > li:first-child { margin-left: auto; }
-    .nst-row > li:last-child { margin-right: auto; }
 
     .nst-story { display: grid; justify-items: center; gap: 0.3rem; text-align: center; text-decoration: none; transition: transform 0.3s ease; }
     .nst-ring {
@@ -357,8 +409,6 @@ const data = JSON.stringify(
     .nst > .nst-arrow:first-child { left: 0.6rem; }
     .nst > .nst-row + .nst-arrow { right: 0.6rem; }
     .nst > .nst-arrow:hover { background: rgb(8, 16, 34); transform: translateY(-50%) scale(1.05); }
-    .nst > .nst-arrow:disabled { opacity: 0; }
-    .nst.is-static > .nst-arrow { display: none; }
 
     :global(html.nst-open) { overflow: hidden; }
     .nst-dialog {
