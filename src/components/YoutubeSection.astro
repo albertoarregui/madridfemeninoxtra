@@ -1,5 +1,10 @@
 ---
+import { cached } from "../utils/cache";
+
 const CHANNEL_VIDEOS_URL = "https://www.youtube.com/@MadridFemXtra/videos";
+const UPLOADS_LIST = "UULFHcGAOmFVh9sH4FsVxE2rhQ";
+const FEED_URL = `https://www.youtube.com/feeds/videos.xml?playlist_id=${UPLOADS_LIST}`;
+const UPLOADS_URL = `https://www.youtube.com/playlist?list=${UPLOADS_LIST}`;
 const MAX_VIDEOS = 15;
 
 interface Video {
@@ -55,12 +60,7 @@ function extractVideos(initialData: unknown): Video[] {
 
         if (typeof id === "string" && typeof title === "string" && !seen.has(id)) {
             seen.add(id);
-            videos.push({
-                id,
-                title,
-                thumbnail: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
-                link: `https://www.youtube.com/watch?v=${id}`,
-            });
+            videos.push(toVideo(id, title));
         }
 
         for (const nested of Object.values(record)) visit(nested);
@@ -70,22 +70,50 @@ function extractVideos(initialData: unknown): Video[] {
     return videos;
 }
 
-let videos: Video[] = [];
+const toVideo = (id: string, title: string): Video => ({
+    id,
+    title,
+    thumbnail: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
+    link: `https://www.youtube.com/watch?v=${id}`,
+});
 
-try {
-    const response = await fetch(CHANNEL_VIDEOS_URL, {
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+const decode = (text: string) => text
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&(amp|lt|gt|quot|apos);/g, (_, name) => ENTITIES[name]);
+
+function parseFeed(xml: string): Video[] {
+    return [...xml.matchAll(/<entry>[\s\S]*?<yt:videoId>([\w-]+)<\/yt:videoId>[\s\S]*?<title>([^<]*)<\/title>[\s\S]*?<\/entry>/g)]
+        .slice(0, MAX_VIDEOS)
+        .map(([, id, title]) => toVideo(id, decode(title)));
+}
+
+async function read(url: string): Promise<string> {
+    const response = await fetch(url, {
         headers: {
             "User-Agent": "Mozilla/5.0 (compatible; MadridFemeninoXtra/1.0)",
             "Accept-Language": "es-ES,es;q=0.9",
         },
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(6000),
     });
+    if (!response.ok) throw new Error(`YouTube ${response.status}`);
+    return response.text();
+}
 
-    if (response.ok) {
-        videos = extractVideos(parseInitialData(await response.text()));
-    }
-} catch {
-    videos = [];
+async function fetchVideos(): Promise<Video[]> {
+    const fromFeed = await read(FEED_URL).then(parseFeed).catch(() => []);
+    if (fromFeed.length > 1) return fromFeed;
+    const fromList = extractVideos(parseInitialData(await read(UPLOADS_URL)));
+    if (fromList.length === 0) throw new Error("YouTube no ha devuelto vídeos");
+    return fromList;
+}
+
+let videos: Video[] = [];
+
+try {
+    videos = await cached("youtube:home:videos-v1", 6 * 60 * 60 * 1000, fetchVideos, { tags: ["homepage"] });
+} catch (error) {
+    console.error("Error cargando los vídeos de YouTube:", error);
 }
 
 const mainVideo = videos[0];

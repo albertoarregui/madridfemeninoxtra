@@ -127,9 +127,6 @@ const data = JSON.stringify(
 
 {stories.length > 0 && (
     <section class="nst" aria-label="Últimas noticias" data-stories>
-        <button type="button" class="nst-arrow" data-stories-scroll="-1" aria-label="Noticias anteriores">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg>
-        </button>
         <ul class="nst-row" data-stories-row>
             {stories.map((story, index) => (
                 <li>
@@ -154,17 +151,7 @@ const data = JSON.stringify(
                     </a>
                 </li>
             ))}
-            <li>
-                <a class="nst-story is-more" href="/noticias">
-                    <span class="nst-ring"><span class="nst-more" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6l-6 6" /></svg></span></span>
-                    <span class="nst-cat">Noticias</span>
-                    <span class="nst-title">Ver todas</span>
-                </a>
-            </li>
         </ul>
-        <button type="button" class="nst-arrow" data-stories-scroll="1" aria-label="Noticias siguientes">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6" /></svg>
-        </button>
 
         <dialog class="nst-dialog" aria-labelledby="nst-dialog-title" data-stories-dialog>
             <div class="nst-card">
@@ -212,7 +199,6 @@ const data = JSON.stringify(
         const stories: StoryData[] = JSON.parse(root.querySelector("[data-stories-data]")!.textContent || "[]");
         const field = <T extends HTMLElement>(name: string) => dialog.querySelector<T>(`[data-f="${name}"]`)!;
         const steps = [...dialog.querySelectorAll<HTMLButtonElement>("[data-stories-step]")];
-        const scrollers = [...root.querySelectorAll<HTMLButtonElement>("[data-stories-scroll]")];
         let current = 0;
 
         const paintSeen = () => {
@@ -279,7 +265,7 @@ const data = JSON.stringify(
         const SPEED = 45, TOUCH_REST = 3000;
         const originals = [...row.children] as HTMLElement[];
         const still = matchMedia("(prefers-reduced-motion: reduce)");
-        let copies = 1, period = 0, position = 0, glide = 0, last = 0, restUntil = 0;
+        let copies = 1, period = 0, position = 0, last = 0, restUntil = 0;
         let hovering = false, touching = false, focused = false, visible = true;
         const wrap = (value: number) => (period > 0 ? ((value % period) + period) % period || period : value);
 
@@ -305,21 +291,15 @@ const data = JSON.stringify(
             const elapsed = Math.min(time - last, 100) / 1000;
             last = time;
             const held = hovering || touching || focused || dialog.open || time < restUntil;
-            if (Math.abs(glide) > 0.5) {
-                const move = glide * Math.min(1, elapsed * 7);
-                glide -= move;
-                position = wrap(position + move);
-                row.scrollLeft = position;
-            } else if (visible && !held && !still.matches) {
+            if (visible && !held && !still.matches) {
                 position = wrap(position + SPEED * elapsed);
                 row.scrollLeft = position;
             }
             requestAnimationFrame(step);
         };
 
-        scrollers.forEach((button) => button.addEventListener("click", () => { glide = Number(button.dataset.storiesScroll) * row.clientWidth * 0.8; }));
         row.addEventListener("scroll", () => {
-            if (!(hovering || touching || focused || performance.now() < restUntil) || Math.abs(glide) > 0.5) return;
+            if (!(hovering || touching || focused || performance.now() < restUntil)) return;
             position = row.scrollLeft;
             if (position <= 0 || position >= row.scrollWidth - row.clientWidth - 1) {
                 position = wrap(position);
@@ -328,7 +308,7 @@ const data = JSON.stringify(
         }, { passive: true });
         row.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") hovering = true; });
         row.addEventListener("pointerleave", () => { hovering = false; });
-        row.addEventListener("touchstart", () => { touching = true; glide = 0; }, { passive: true });
+        row.addEventListener("touchstart", () => { touching = true; }, { passive: true });
         ["touchend", "touchcancel"].forEach((name) => row.addEventListener(name, () => { touching = false; restUntil = performance.now() + TOUCH_REST; }, { passive: true }));
         row.addEventListener("focusin", () => { focused = Boolean(row.querySelector(":focus-visible")); });
         row.addEventListener("focusout", () => { focused = false; });
@@ -368,8 +348,8 @@ const data = JSON.stringify(
         opacity: 0; animation: mfx-spin 1.8s linear infinite paused;
         background: conic-gradient(from var(--mfx-spin-angle), rgba(212, 168, 67, 0.2) 0%, rgba(212, 168, 67, 0.2) 55%, #d4a843 82%, #f5d483 92%, #d4a843 96%, rgba(212, 168, 67, 0.2) 100%);
     }
-    .nst-story.is-seen .nst-ring::before, .nst-story.is-more .nst-ring::before { background: rgba(var(--l-ink, 200, 210, 220), 0.28); }
-    .nst-ring img, .nst-more { display: block; min-width: 0; min-height: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: rgb(var(--l-field, 12, 22, 42)); }
+    .nst-story.is-seen .nst-ring::before { background: rgba(var(--l-ink, 200, 210, 220), 0.28); }
+    .nst-ring img { display: block; min-width: 0; min-height: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: rgb(var(--l-field, 12, 22, 42)); }
     .nst-icons {
         display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 52px; height: 48px; margin-top: 0.25rem; padding: 0 7px; overflow: hidden;
         border: 1px solid rgba(212, 168, 67, 0.5); border-radius: 12px 0 12px 0; transition: border-color 0.3s ease;
@@ -383,7 +363,6 @@ const data = JSON.stringify(
     .is-people .nst-icon + .nst-icon { margin-left: -10px; }
     .nst-icons b { margin-left: 0.25rem; font: 700 0.74rem/1 'DM Sans', sans-serif; color: rgb(var(--l-ink, 240, 240, 240)); }
     .nst-story:hover .nst-icons, .nst-story:focus-visible .nst-icons { border-color: #d4a843; }
-    .nst-more { display: grid; place-items: center; color: rgb(var(--l-gold, 212, 168, 67)); }
     .nst-cat {
         max-width: 100%; box-sizing: border-box; padding: 0.28rem 0.6rem; border-radius: 50px; background: #d4a843; color: #060d1c;
         font: 700 0.6rem/1.1 'Cinzel', serif; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -405,10 +384,6 @@ const data = JSON.stringify(
     }
     .nst-arrow:hover { border-color: rgba(212, 168, 67, 0.5); background: rgba(212, 168, 67, 0.18); color: rgb(var(--l-gold, 212, 168, 67)); transform: scale(1.05); }
     .nst-arrow:disabled { opacity: 0.3; pointer-events: none; }
-    .nst > .nst-arrow { position: absolute; top: calc(8px + var(--ring) / 2); z-index: 2; background: rgba(8, 16, 34, 0.82); color: #d4a843; transform: translateY(-50%); transition: opacity 0.25s ease, border-color 0.25s ease, background 0.25s ease; }
-    .nst > .nst-arrow:first-child { left: 0.6rem; }
-    .nst > .nst-row + .nst-arrow { right: 0.6rem; }
-    .nst > .nst-arrow:hover { background: rgb(8, 16, 34); transform: translateY(-50%) scale(1.05); }
 
     :global(html.nst-open) { overflow: hidden; }
     .nst-dialog {
@@ -442,8 +417,7 @@ const data = JSON.stringify(
     .nst-read:hover, .nst-read:focus-visible { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(212, 168, 67, 0.35); color: #16120a; }
 
     @media (max-width: 768px) {
-        .nst > .nst-arrow { display: none; }
-        .nst-row > li { flex-basis: calc(var(--ring) + 16px); }
+            .nst-row > li { flex-basis: calc(var(--ring) + 16px); }
     }
     @media (max-width: 640px) {
         .nst-dialog { width: 100vw; height: 100vh; height: 100dvh; max-height: none; border: 0; border-radius: 0; }

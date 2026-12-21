@@ -5,7 +5,7 @@ import test from "node:test";
 const read = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("la sección de vídeos conserva el diseño original sin una lectura RSS", () => {
+test("la sección de vídeos conserva el diseño original y lee los últimos 15 vídeos en caché", () => {
   const section = read("src/components/YoutubeSection.astro");
   assert.match(section, /youtube\.com\/@MadridFemXtra\/videos/);
   assert.match(section, /parseInitialData/);
@@ -14,7 +14,9 @@ test("la sección de vídeos conserva el diseño original sin una lectura RSS", 
   assert.match(section, /class="video-card-small[^"]*"/);
   assert.match(section, /id="scrollLeft"/);
   assert.match(section, /id="scrollRight"/);
-  assert.doesNotMatch(section, /feeds\/videos\.xml/);
+  assert.match(section, /feeds\/videos\.xml\?playlist_id=/);
+  assert.match(section, /playlist\?list=/);
+  assert.match(section, /await cached\("youtube:home:videos/);
   assert.doesNotMatch(section, /Cargando vídeos/);
 });
 
