@@ -169,7 +169,7 @@ const otherVideos = videos.slice(1);
 
                     <div class="video-scroll-container" id="videoScroll">
                         {otherVideos.map((video) => (
-                            <a href={video.link} target="_blank" rel="noopener noreferrer" class="video-card-small mfx-link-card"><span class="mfx-spin" aria-hidden="true"></span>
+                            <a href={video.link} target="_blank" rel="noopener noreferrer" class="video-card-small">
                                 <div class="video-thumbnail">
                                     <img src={video.thumbnail} alt={video.title} width="480" height="360" loading="lazy" decoding="async" />
                                     <div class="play-overlay" aria-hidden="true">
@@ -375,12 +375,7 @@ const otherVideos = videos.slice(1);
         flex: 0 0 clamp(200px, 25vw, 270px);
         text-decoration: none;
         color: inherit;
-        transition: transform 0.25s ease;
         scroll-snap-align: start;
-    }
-
-    .video-card-small:hover {
-        transform: translateY(-4px);
     }
 
     .video-thumbnail {
@@ -424,8 +419,30 @@ const otherVideos = videos.slice(1);
         transition: background 0.2s ease;
     }
 
-    .video-card-small:hover .play-overlay {
+    .play-overlay::after {
+        content: '';
+        position: absolute;
+        inset: -4px;
+        border-radius: 50%;
+        border: 2px solid transparent;
+        border-top-color: #d4a843;
+        border-right-color: rgba(212, 168, 67, 0.4);
+        animation: spin-arc 0.85s linear infinite paused;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .video-card-small:is(:hover, :focus-visible) .play-overlay {
         background: rgba(212, 168, 67, 0.45);
+    }
+
+    .video-card-small:is(:hover, :focus-visible) .play-overlay::after {
+        opacity: 1;
+        animation-play-state: running;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .play-overlay::after, .play-btn-main::after { animation: none; }
     }
 
     .video-title-small {
