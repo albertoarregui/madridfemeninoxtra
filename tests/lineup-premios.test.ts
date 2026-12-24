@@ -35,7 +35,7 @@ test("las posiciones de la base de datos se asignan a su línea", () => {
 
 test("los premios tienen las ocho categorías con sus nominados", () => {
     assert.deepEqual(AWARDS.map((award) => [award.id, award.nominees.length]), [
-        ["jugadora", 5], ["revelacion", 5], ["portera", 2], ["defensa", 3], ["centrocampista", 3], ["delantera", 3], ["gol", 5], ["partido", 4],
+        ["jugadora", 5], ["revelacion", 5], ["portera", 3], ["defensa", 3], ["centrocampista", 3], ["delantera", 3], ["gol", 5], ["partido", 4],
     ]);
     for (const award of AWARDS) assert.equal(new Set(award.nominees).size, award.nominees.length, award.id);
 });

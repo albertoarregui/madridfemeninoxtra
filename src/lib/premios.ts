@@ -9,7 +9,7 @@ export interface Award { id: string; title: string; criterion: string; kind: Awa
 export const AWARDS: Award[] = [
     { id: "jugadora", kind: "player", title: "Jugadora del año", criterion: "Rendimiento, continuidad e impacto en los partidos", nominees: [72, 44, 88, 46, 90] },
     { id: "revelacion", kind: "player", title: "Jugadora revelación", criterion: "Progreso y peso adquirido durante el año", nominees: [58, 79, 72, 71, 82] },
-    { id: "portera", kind: "player", title: "Mejor portera", criterion: "Rendimiento ajustado al trabajo recibido", nominees: [58, 1] },
+    { id: "portera", kind: "player", title: "Mejor portera", criterion: "Rendimiento ajustado al trabajo recibido", nominees: [58, 1, 76] },
     { id: "defensa", kind: "player", title: "Mejor defensa", criterion: "Acciones defensivas, fiabilidad e impacto en el bloque", nominees: [65, 30, 79] },
     { id: "centrocampista", kind: "player", title: "Mejor centrocampista", criterion: "Aportación con balón, sin balón y control del juego", nominees: [44, 88, 103] },
     { id: "delantera", kind: "player", title: "Mejor delantera", criterion: "Producción y creación de peligro", nominees: [46, 90, 32] },
