@@ -1,3 +1,4 @@
+import { MINUTOS_MINIMOS_POR90, fisicoFiable, gruposVisibles, type BloqueMetricas } from "./metricas-avanzadas";
 
 type Match = Record<string, any> & {
     slug: string; fecha: string; season: string; comp: string; compLabel: string; compLogo: string;
@@ -664,12 +665,73 @@ function setupTabs(root: HTMLElement) {
     show(new URLSearchParams(location.search).get("seccion") || "info", false);
 }
 
+function setupAdvanced(root: HTMLElement) {
+    const source = document.getElementById("player-advanced-data");
+    const bar = root.querySelector<HTMLElement>('[data-filters="advanced"]');
+    const cats = root.querySelector<HTMLElement>("[data-adv-cats]");
+    const note = root.querySelector<HTMLElement>("[data-adv-note]");
+    if (!source || !bar || !cats) return;
+    const bloques: BloqueMetricas[] = JSON.parse(source.textContent || "[]");
+    if (bloques.length === 0) return;
+    const temporadas = [...new Set(bloques.map((b) => b.temporada))];
+    const state = { temporada: temporadas[0], competicion: bloques[0].competicion, por90: false };
+
+    const render = () => {
+        const deTemporada = bloques.filter((b) => b.temporada === state.temporada);
+        const bloque = deTemporada.find((b) => b.competicion === state.competicion) ?? deTemporada[0];
+        state.competicion = bloque.competicion;
+        const permite90 = bloque.minutos >= MINUTOS_MINIMOS_POR90;
+        const por90 = state.por90 && permite90;
+
+        const toggle = el("label", "pt-toggle");
+        const input = el("input");
+        input.type = "checkbox";
+        input.checked = por90;
+        input.disabled = !permite90;
+        input.addEventListener("change", () => { state.por90 = input.checked; render(); });
+        toggle.append(el("span", por90 ? "" : "is-on", "Totales"), input, el("span", "pt-toggle-track"), el("span", por90 ? "is-on" : "", "Por 90'"));
+        toggle.title = permite90 ? "Cambiar entre datos totales y por 90 minutos" : "Necesita al menos 90 minutos";
+        bar.replaceChildren(
+            dropdown("Temporada", temporadas.map((t) => [t, t] as [string, string]), state.temporada, (v) => { state.temporada = v; render(); }),
+            pills("Competición", deTemporada.map((b) => ({ value: b.competicion, label: b.competicion })), state.competicion, (v) => { state.competicion = v; render(); }),
+            toggle,
+        );
+
+        if (note) {
+            const km = bloque.valores.distancia_km;
+            note.textContent = [
+                `${bloque.competicion} ${bloque.temporada}, ${fmt(bloque.minutos)} minutos.`,
+                bloque.competicion === "UWCL" ? "No incluye las rondas previas." : "",
+                fisicoFiable(bloque.valores, "distancia_km") && km.minutos < bloque.minutos ? `Distancia y sprints, medidos en ${fmt(km.minutos)} minutos.` : "",
+                "Fuente: Woso Underground.",
+            ].filter(Boolean).join(" ");
+        }
+
+        cats.replaceChildren(...gruposVisibles(bloque, por90).map((grupo) => {
+            const card = framed("section", "pt-cat-card");
+            card.append(el("h2", "card-title", grupo.titulo.toUpperCase()));
+            const list = el("dl", "pt-cat-list");
+            grupo.filas.forEach((fila) => {
+                const row = el("div", "pt-cat-row");
+                const label = el("dt", "", fila.label);
+                if (fila.ayuda) label.append(el("small", "", fila.ayuda));
+                row.append(label, el("dd", "", fila.texto));
+                list.append(row);
+            });
+            card.append(list);
+            return card;
+        }));
+    };
+    render();
+}
+
 export function initPlayerInsights() {
     const root = document.querySelector<HTMLElement>(".player-content");
     if (!root || root.dataset.insightsReady === "true") return;
     root.dataset.insightsReady = "true";
     setupTabs(root);
     setupStatsRange(root);
+    setupAdvanced(root);
     const source = document.getElementById("player-insights-data");
     if (!source) return;
     const data: Data = JSON.parse(source.textContent || "{}");

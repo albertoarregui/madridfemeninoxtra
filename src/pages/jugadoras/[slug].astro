@@ -33,6 +33,7 @@ import "../../styles/player-profile.css";
 import ShotMap from "../../components/analisis/ShotMap.astro";
 import Heatmap from "../../components/analisis/Heatmap.astro";
 import { fetchPlayerShots, fetchPlayerHeatmap } from "../../utils/analisis";
+import { fetchPlayerAdvancedMetrics } from "../../utils/metricas-avanzadas";
 
 const { slug } = Astro.params;
 if (slug === "elisa-sen") {
@@ -123,9 +124,10 @@ const contract = await fetchPlayerContract(player.id_jugadora);
 const socials = await fetchPlayerSocials(player.id_jugadora);
 const { injuries, isInjured } = await fetchPlayerInjuries(player.id_jugadora);
 const analisisSeason = getCurrentSeason();
-const [seasonShots, seasonHeatmap] = await Promise.all([
+const [seasonShots, seasonHeatmap, advancedMetrics] = await Promise.all([
     fetchPlayerShots(player.id_jugadora, analisisSeason),
     fetchPlayerHeatmap(player.id_jugadora, analisisSeason),
+    fetchPlayerAdvancedMetrics(player.id_jugadora),
 ]);
 const shotGoals = seasonShots.filter((t) => t.resultado === "goal").length;
 const xgShots = seasonShots.filter((t) => t.xg != null);
@@ -846,6 +848,17 @@ const seoDescription = (tco && tco.partidos)
                 <div class="pt-summary-head"><h2 class="card-title">PARTIDOS DE ESTA SELECCIÓN</h2><span data-perf-table-count></span></div>
                 <div class="pt-table-wrap"><table class="pt-table" data-perf-table></table></div>
             </section>
+            {advancedMetrics.length > 0 && (
+                <>
+                    <section class="profile-card full-col mfx-framed"><span class="mfx-frame" aria-hidden="true"></span>
+                        <h2 class="card-title">MÉTRICAS AVANZADAS</h2>
+                        <p class="pt-card-sub pt-adv-note" data-adv-note></p>
+                    </section>
+                    <div class="full-col pt-bar mfx-framed" data-filters="advanced"><span class="mfx-frame" aria-hidden="true"></span></div>
+                    <div class="full-col pt-cat-grid" data-adv-cats></div>
+                    <script type="application/json" id="player-advanced-data" set:html={JSON.stringify(advancedMetrics)} />
+                </>
+            )}
             {milestones.length > 0 && (
                 <section class="profile-card full-col mfx-framed"><span class="mfx-frame" aria-hidden="true"></span>
                     <h2 class="card-title">HITOS GOLEADORES</h2>

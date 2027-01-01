@@ -17,6 +17,7 @@ export const TABLE_EFFECT_TAGS = {
     estadisticas_periodos: [cacheTags.statistics, cacheTags.matches],
     posiciones_medias: [cacheTags.statistics, cacheTags.matches],
     dominio_partido: [cacheTags.statistics, cacheTags.matches],
+    metricas_avanzadas: [cacheTags.statistics, cacheTags.players],
     mapas_calor: [cacheTags.statistics, cacheTags.players],
     jugadoras: [cacheTags.players, cacheTags.statistics, cacheTags.rankings],
     dorsales: [cacheTags.players, cacheTags.statistics],
