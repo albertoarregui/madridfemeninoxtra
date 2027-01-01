@@ -18,7 +18,7 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const OPEN_TTL_MS = 7 * DAY_MS;
 const CLOSED_TTL_MS = 30 * DAY_MS;
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 
 export type StadiumRecord = { wins: number; draws: number; losses: number; total: number };
 export type MatchAnalysisSummary = { tiros: number; posiciones: number; dominio: number; periodos: number };

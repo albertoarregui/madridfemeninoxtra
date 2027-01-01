@@ -1,38 +1,65 @@
 ---
-interface Props { puntos: number[][]; }
-const { puntos } = Astro.props;
-const COLS = 21; const ROWS = 14;
-const grid = Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
-for (const [x, y] of puntos) {
-  const c = Math.min(COLS - 1, Math.max(0, Math.floor((x / 100) * COLS)));
-  const r = Math.min(ROWS - 1, Math.max(0, Math.floor((y / 100) * ROWS)));
-  grid[r][c]++;
-}
-const max = Math.max(1, ...grid.flat());
-const cw = 105 / COLS; const rh = 68 / ROWS;
+import type { MapasCompeticion } from "../../utils/mapas-jugadora";
+interface Props { mapas: MapasCompeticion[]; fuente: string; nombre: string; }
+const { mapas, fuente, nombre } = Astro.props;
 ---
 
-<figure class="hm">
-  <svg viewBox="-2 -2 109 72" role="img" aria-label={`Mapa de calor con ${puntos.length} acciones`}>
-    <rect class="hm-bg" x="0" y="0" width="105" height="68" rx="0.6" />
-    {grid.flatMap((row, r) => row.map((v, c) => v > 0 && (
-      <rect class="hm-cell" x={(c * cw).toFixed(2)} y={(r * rh).toFixed(2)} width={cw.toFixed(2)} height={rh.toFixed(2)} style={`opacity:${(0.12 + 0.88 * (v / max)).toFixed(2)}`} />
-    )))}
-    <g class="hm-lines">
-      <rect x="0" y="0" width="105" height="68" rx="0.6" />
-      <line x1="52.5" y1="0" x2="52.5" y2="68" />
-      <circle cx="52.5" cy="34" r="9.15" />
-      <rect x="0" y="13.84" width="16.5" height="40.32" /><rect x="88.5" y="13.84" width="16.5" height="40.32" />
-    </g>
-  </svg>
-  <figcaption>{puntos.length} acciones registradas · ataca hacia la derecha · datos: Sofascore</figcaption>
+<figure class="hm" data-player-maps>
+  <div class="hm-controls" data-maps-controls></div>
+  <p class="hm-info" data-maps-info></p>
+  <div class="hm-stage">
+    <canvas class="hm-canvas" width="840" height="544" data-maps-canvas aria-hidden="true"></canvas>
+    <svg class="hm-svg" viewBox="0 0 105 68" role="img" aria-label={`Mapa de ${nombre}`} data-maps-svg>
+      <g class="hm-lines">
+        <rect x="0.2" y="0.2" width="104.6" height="67.6" />
+        <line x1="52.5" y1="0" x2="52.5" y2="68" />
+        <circle cx="52.5" cy="34" r="9.15" /><circle class="hm-spot" cx="52.5" cy="34" r="0.35" />
+        <rect x="0.2" y="13.84" width="16.3" height="40.32" /><rect x="88.5" y="13.84" width="16.3" height="40.32" />
+        <rect x="0.2" y="24.84" width="5.3" height="18.32" /><rect x="99.5" y="24.84" width="5.3" height="18.32" />
+        <path d="M 16.5 26.7 A 9.15 9.15 0 0 1 16.5 41.3" /><path d="M 88.5 26.7 A 9.15 9.15 0 0 0 88.5 41.3" />
+      </g>
+      <g data-maps-layer></g>
+    </svg>
+  </div>
+  <div class="hm-foot">
+    <span class="hm-dir">Ataca hacia la derecha →</span>
+    <span class="hm-legend" data-maps-legend></span>
+  </div>
+  <figcaption>Datos: {fuente}</figcaption>
+  <script type="application/json" data-maps-data set:html={JSON.stringify(mapas).replace(/</g, "\\u003c")} />
 </figure>
 
-<style>
-  .hm { margin: 0; display: grid; gap: 0.5rem; }
-  .hm svg { width: 100%; height: auto; display: block; }
-  .hm-bg { fill: rgb(var(--l-field, 12, 22, 42)); }
-  .hm-cell { fill: rgb(var(--l-gold, 212, 168, 67)); }
-  .hm-lines rect, .hm-lines line, .hm-lines circle { fill: none; stroke: rgba(var(--l-ink, 220, 225, 235), 0.35); stroke-width: 0.3; }
-  .hm figcaption { font: 500 0.78rem/1.2 'DM Sans', sans-serif; color: rgba(var(--l-ink, 200, 210, 220), 0.65); }
+<script>
+  import { initPlayerMaps } from "../../lib/player-maps";
+  initPlayerMaps();
+  document.addEventListener("astro:page-load", initPlayerMaps);
+</script>
+
+<style is:global>
+  .hm { margin: 0; display: grid; gap: 0.75rem; min-width: 0; }
+  .hm-controls { display: grid; gap: 0.5rem; }
+  .hm-controls .pt-pill { padding: 0.45rem 0.75rem; font-size: 0.74rem; }
+  .hm-info { margin: 0; min-height: 1.2em; font: 500 0.85rem/1.4 'DM Sans', sans-serif; color: rgba(var(--l-ink, 200, 210, 220), 0.8); }
+  .hm-info strong { color: rgb(var(--l-ink, 240, 240, 240)); }
+  .hm-stage { position: relative; aspect-ratio: 105 / 68; border-radius: 6px; overflow: hidden; background: rgb(var(--l-field, 12, 22, 42)); }
+  .hm-canvas, .hm-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .hm-lines rect, .hm-lines line, .hm-lines circle, .hm-lines path { fill: none; stroke: rgba(var(--l-ink, 220, 225, 235), 0.38); stroke-width: 0.3; }
+  .hm-lines .hm-spot { fill: rgba(var(--l-ink, 220, 225, 235), 0.38); }
+  .hm-svg .mv { fill: none; stroke-linecap: round; stroke-width: 0.45; stroke: rgb(var(--l-gold, 212, 168, 67)); }
+  .hm-svg .mv-end { fill: rgb(var(--l-gold, 212, 168, 67)); stroke: none; }
+  .hm-svg .is-soft { opacity: 0.16; }
+  .hm-svg .is-ok { opacity: 0.8; }
+  .hm-svg .is-alt { stroke: rgb(var(--l-rival, 120, 170, 230)); }
+  .hm-svg .mv-end.is-alt { fill: rgb(var(--l-rival, 120, 170, 230)); stroke: none; }
+  .hm-svg .dot { stroke-width: 0.4; stroke: rgb(var(--l-gold, 212, 168, 67)); fill: rgb(var(--l-gold, 212, 168, 67)); fill-opacity: 0.75; }
+  .hm-svg .dot.is-hollow { fill-opacity: 0.05; }
+  .hm-svg .dot.is-blue { stroke: rgb(var(--l-rival, 120, 170, 230)); fill: rgb(var(--l-rival, 120, 170, 230)); }
+  .hm-svg .dot.is-ink { stroke: rgb(var(--l-ink, 240, 240, 240)); fill: rgb(var(--l-ink, 240, 240, 240)); }
+  .hm-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem 1rem; font: 500 0.78rem/1.3 'DM Sans', sans-serif; color: rgba(var(--l-ink, 200, 210, 220), 0.75); }
+  .hm-legend { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; align-items: center; }
+  .hm-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .hm-legend svg { width: 0.95rem; height: 0.95rem; overflow: visible; }
+  .hm-ramp { width: 6rem; height: 0.55rem; border-radius: 99px; background: linear-gradient(90deg, rgba(212,168,67,0.12), #8a5a14 30%, #d4a843 65%, #fff0b8); }
+  :root[data-theme="light"] .hm-ramp { background: linear-gradient(90deg, rgba(212,168,67,0.18), #e0b650 35%, #b97a12 70%, #6b3a00); }
+  .hm figcaption { text-align: right; font: 500 0.75rem/1 'DM Sans', sans-serif; color: rgba(var(--l-ink, 200, 210, 220), 0.5); }
 </style>

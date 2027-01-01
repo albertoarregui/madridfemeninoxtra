@@ -1,4 +1,5 @@
 import { slugify } from "./players";
+import { distanciaFiableSql, velocidadFiableSql } from "../lib/datos-fisicos";
 
 export const cleanApiValue = (value: any): any => {
     if (typeof value === 'string' && value.toLowerCase().trim() === 'null') {
@@ -68,6 +69,15 @@ export interface RankingStat {
     goles_evitados?: number;
     conducciones_progresivas?: number;
     partidos_xg?: number;
+    xgot?: number;
+    conducciones?: number;
+    distancia_conducciones?: number;
+    distancia_conducciones_progresivas?: number;
+    pases_progresivos?: number;
+    km_medidos?: number;
+    minutos_km?: number;
+    sprints_medidos?: number;
+    velocidad_maxima?: number;
 }
 
 export interface StreakData {
@@ -108,6 +118,8 @@ const RIVAL_GOALS_CTE = `
                        p.goles_rival = (SELECT COUNT(*) FROM rival_goal_events r WHERE r.id_partido = p.id_partido) AS rival_ok
                 FROM completed_matches p
             )`;
+
+const KM_OK = distanciaFiableSql('ej.distancia_km', 'al.minutos_jugados');
 
 const playerStartSql = `COALESCE(${minuteSql('a.minuto_entrada')}, CASE WHEN a.titular = 1 THEN 0 ELSE MAX(0, 90 - a.minutos_jugados) END)`;
 const playerEndSql = `COALESCE(${minuteSql('a.minuto_salida')}, CASE WHEN a.titular = 1 AND a.minutos_jugados < 90 THEN a.minutos_jugados ELSE 999 END)`;
@@ -293,10 +305,34 @@ export async function fetchRankingsDirectly(): Promise<RankingStat[]> {
                     SUM(COALESCE(ej.paradas, 0)) as paradas,
                     SUM(COALESCE(ej.goles_evitados, 0)) as goles_evitados,
                     SUM(COALESCE(ej.conducciones_progresivas, 0)) as conducciones_progresivas,
-                    SUM(CASE WHEN ej.xg IS NOT NULL OR ej.xa IS NOT NULL THEN 1 ELSE 0 END) as partidos_xg
+                    SUM(CASE WHEN ej.xg IS NOT NULL OR ej.xa IS NOT NULL THEN 1 ELSE 0 END) as partidos_xg,
+                    SUM(COALESCE(ej.xgot, 0)) as xgot,
+                    SUM(COALESCE(ej.conducciones, 0)) as conducciones,
+                    SUM(COALESCE(ej.distancia_conducciones, 0)) as distancia_conducciones,
+                    SUM(COALESCE(ej.distancia_conducciones_progresivas, 0)) as distancia_conducciones_progresivas
                 FROM estadisticas_jugadoras ej
                 JOIN completed_matches p ON ej.id_partido = p.id_partido
                 GROUP BY ej.id_jugadora, p.id_temporada, p.id_competicion
+            ),
+            physical_stats AS (
+                SELECT
+                    ej.id_jugadora,
+                    p.id_temporada,
+                    p.id_competicion,
+                    SUM(CASE WHEN ${KM_OK} THEN ej.distancia_km ELSE 0 END) as km_medidos,
+                    SUM(CASE WHEN ${KM_OK} THEN al.minutos_jugados ELSE 0 END) as minutos_km,
+                    SUM(CASE WHEN ${KM_OK} THEN ej.sprints ELSE 0 END) as sprints_medidos,
+                    MAX(CASE WHEN ${velocidadFiableSql('ej.velocidad_maxima')} THEN ej.velocidad_maxima ELSE 0 END) as velocidad_maxima
+                FROM estadisticas_jugadoras ej
+                JOIN completed_matches p ON ej.id_partido = p.id_partido
+                JOIN alineaciones al ON al.id_partido = ej.id_partido AND al.id_jugadora = ej.id_jugadora
+                WHERE ej.distancia_km IS NOT NULL OR ej.velocidad_maxima IS NOT NULL
+                GROUP BY ej.id_jugadora, p.id_temporada, p.id_competicion
+            ),
+            season_stats AS (
+                SELECT id_jugadora, id_temporada, id_competicion, total as pases_progresivos
+                FROM metricas_avanzadas
+                WHERE metrica = 'pases_progresivos'
             )
 
             SELECT
@@ -360,7 +396,16 @@ export async function fetchRankingsDirectly(): Promise<RankingStat[]> {
                 COALESCE(s.paradas, 0) as paradas,
                 COALESCE(s.goles_evitados, 0) as goles_evitados,
                 COALESCE(s.conducciones_progresivas, 0) as conducciones_progresivas,
-                COALESCE(s.partidos_xg, 0) as partidos_xg
+                COALESCE(s.partidos_xg, 0) as partidos_xg,
+                COALESCE(s.xgot, 0) as xgot,
+                COALESCE(s.conducciones, 0) as conducciones,
+                COALESCE(s.distancia_conducciones, 0) as distancia_conducciones,
+                COALESCE(s.distancia_conducciones_progresivas, 0) as distancia_conducciones_progresivas,
+                COALESCE(ss.pases_progresivos, 0) as pases_progresivos,
+                COALESCE(ps.km_medidos, 0) as km_medidos,
+                COALESCE(ps.minutos_km, 0) as minutos_km,
+                COALESCE(ps.sprints_medidos, 0) as sprints_medidos,
+                COALESCE(ps.velocidad_maxima, 0) as velocidad_maxima
             FROM jugadoras j
             CROSS JOIN temporadas t
             CROSS JOIN competiciones c
@@ -372,6 +417,8 @@ export async function fetchRankingsDirectly(): Promise<RankingStat[]> {
             LEFT JOIN card_data cd ON j.id_jugadora = cd.id_jugadora AND t.id_temporada = cd.id_temporada AND c.id_competicion = cd.id_competicion
             LEFT JOIN u_captain_data cp ON j.id_jugadora = cp.id_jugadora AND t.id_temporada = cp.id_temporada AND c.id_competicion = cp.id_competicion
             LEFT JOIN individual_stats s ON j.id_jugadora = s.id_jugadora AND t.id_temporada = s.id_temporada AND c.id_competicion = s.id_competicion
+            LEFT JOIN physical_stats ps ON j.id_jugadora = ps.id_jugadora AND t.id_temporada = ps.id_temporada AND c.id_competicion = ps.id_competicion
+            LEFT JOIN season_stats ss ON j.id_jugadora = ss.id_jugadora AND t.id_temporada = ss.id_temporada AND c.id_competicion = ss.id_competicion
             WHERE
                 l.convocatorias > 0 OR g.goles > 0 OR a.asistencias > 0 OR cd.tarjetas_amarillas > 0 OR cd.tarjetas_rojas > 0 OR pd.penaltis > 0 OR s.pases_clave > 0 OR s.tiros_totales > 0 OR s.toques > 0 OR l.porterias_cero > 0 OR s.recuperaciones > 0 OR s.intercepciones > 0 OR s.despejes > 0 OR s.bloqueos > 0 OR s.entradas > 0
             ORDER BY j.nombre
@@ -442,6 +489,15 @@ export async function fetchRankingsDirectly(): Promise<RankingStat[]> {
             goles_evitados: Number(row.goles_evitados),
             conducciones_progresivas: Number(row.conducciones_progresivas),
             partidos_xg: Number(row.partidos_xg),
+            xgot: Number(row.xgot),
+            conducciones: Number(row.conducciones),
+            distancia_conducciones: Number(row.distancia_conducciones),
+            distancia_conducciones_progresivas: Number(row.distancia_conducciones_progresivas),
+            pases_progresivos: Number(row.pases_progresivos),
+            km_medidos: Number(row.km_medidos),
+            minutos_km: Number(row.minutos_km),
+            sprints_medidos: Number(row.sprints_medidos),
+            velocidad_maxima: Number(row.velocidad_maxima),
         }));
 
     } catch (error) {

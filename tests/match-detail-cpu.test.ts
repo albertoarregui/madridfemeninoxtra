@@ -23,7 +23,7 @@ test("las consultas de la ficha van agrupadas en dos peticiones y una sola entra
     assert.equal((detail.match(/await readBatch\(client,/g) || []).length, 2);
     assert.match(detail, /cached\(`match-detail:\$\{CACHE_VERSION\}:\$\{slug\}`/);
     assert.match(read("src/db/client.ts"), /client\.batch\([\s\S]*?'read'\)/);
-    assert.match(read("src/utils/analisis.ts"), /cached\(`match-analysis:v1:\$\{matchId\}`/);
+    assert.match(read("src/utils/analisis.ts"), /cached\(`match-analysis:v2:\$\{matchId\}`/);
     assert.match(read("src/utils/fichas.ts"), /cached\(`match-cronica:v1:/);
 });
 

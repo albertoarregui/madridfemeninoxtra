@@ -1,5 +1,5 @@
 ---
-import type { AnalisisPartido } from "../../utils/analisis";
+import type { AnalisisPartido, DatosJugadora } from "../../utils/analisis";
 import ShotMap from "./ShotMap.astro";
 interface Props { data: AnalisisPartido; rivalName: string; playerHref?: (nombre: string) => string | null; }
 const { data, rivalName, playerHref } = Astro.props;
@@ -20,9 +20,25 @@ const shortName = (nombre: string) => {
 const maxAcc = Math.max(1, ...data.posiciones.map((p) => p.acciones));
 
 
+const dec = (v: number, d: number) => v.toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d });
+type Columna = { key: Exclude<keyof DatosJugadora, "id_jugadora" | "jugadora" | "minutos">; label: string; title: string; d: number };
+const COLUMNAS: Columna[] = [
+  { key: "xg", label: "xG", title: "Goles esperados", d: 2 },
+  { key: "xa", label: "xA", title: "Asistencias esperadas", d: 2 },
+  { key: "conducciones", label: "Cond.", title: "Conducciones", d: 0 },
+  { key: "progresivas", label: "Progr.", title: "Conducciones progresivas", d: 0 },
+  { key: "metros", label: "Metros", title: "Metros conduciendo", d: 0 },
+  { key: "km", label: "Km", title: "Distancia recorrida", d: 2 },
+  { key: "sprints", label: "Sprints", title: "Sprints", d: 0 },
+  { key: "velocidad", label: "Km/h", title: "Velocidad máxima", d: 1 },
+];
+const columnas = COLUMNAS.filter((c) => data.jugadoras.some((j) => Number(j[c.key]) > 0));
+const hay = (key: Columna["key"]) => columnas.some((c) => c.key === key);
+const resumenTabla = hay("km") ? "Peligro, conducciones y esfuerzo físico." : hay("conducciones") ? "Peligro y conducciones." : "Peligro generado.";
+const maximos = Object.fromEntries(columnas.map((c) => [c.key, Math.max(...data.jugadoras.map((j) => Number(j[c.key]) || 0))]));
 const labelBoxes: { l: number; r: number; t: number; b: number }[] = [];
 const posiciones = data.posiciones
-  .map((p) => ({ p, cx: p.x * 1.05, cy: p.y * 0.68, rr: 1.2 + (p.acciones / maxAcc) * 1.3 }))
+  .map((p) => ({ p, cx: p.x * 1.05, cy: (100 - p.y) * 0.68, rr: 1.2 + (p.acciones / maxAcc) * 1.3 }))
   .map((dot, index, dots) => {
     const half = shortName(dot.p.jugadora).length * 0.56;
     const box = (ty: number) => ({ l: dot.cx - half, r: dot.cx + half, t: ty - 1.6, b: ty + 0.4 });
@@ -88,7 +104,31 @@ const posiciones = data.posiciones
       </svg></div>
     </section>
   )}
-  <p class="ma-source">Datos: Sofascore.</p>
+  {columnas.length > 0 && (
+    <section class="ma-card mfx-framed"><span class="mfx-frame" aria-hidden="true"></span>
+      <h3 class="ma-title">Datos avanzados de las jugadoras</h3>
+      <p class="ma-sub">{resumenTabla} En dorado, la mejor en cada dato.</p>
+      <div class="ma-scroll"><table class="ma-table">
+        <thead><tr><th scope="col">Jugadora</th><th scope="col">Min.</th>{columnas.map((c) => <th scope="col" title={c.title}>{c.label}</th>)}</tr></thead>
+        <tbody>
+          {data.jugadoras.map((j) => {
+            const href = playerHref ? playerHref(j.jugadora) : null;
+            return (
+              <tr>
+                <th scope="row">{href ? <a href={href}>{j.jugadora}</a> : j.jugadora}</th>
+                <td>{j.minutos}</td>
+                {columnas.map((c) => {
+                  const v = j[c.key];
+                  return <td class:list={[v != null && v > 0 && v === maximos[c.key] && "is-top"]}>{v == null ? "–" : dec(v, c.d)}</td>;
+                })}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table></div>
+    </section>
+  )}
+  <p class="ma-source">Datos: Sofascore{columnas.length > 0 && " y Woso Underground"}.</p>
 </div>
 
 <style>
@@ -109,5 +149,13 @@ const posiciones = data.posiciones
   .ma-dot circle { fill: rgb(var(--l-gold, 212, 168, 67)); stroke: rgb(var(--l-ink, 255, 255, 255)); stroke-width: 0.35; }
   .ma-dot text { font: 700 1.7px 'DM Sans', sans-serif; fill: rgb(var(--l-ink, 240, 240, 240)); paint-order: stroke; stroke: rgb(var(--l-field, 12, 22, 42)); stroke-width: 0.5px; }
   .ma-pos a:hover circle { fill: rgb(var(--l-ink, 255, 255, 255)); }
+  .ma-table { width: 100%; border-collapse: collapse; font: 500 0.85rem/1.3 'DM Sans', sans-serif; font-variant-numeric: tabular-nums; color: rgb(var(--l-ink, 220, 225, 235)); }
+  .ma-table th, .ma-table td { padding: 0.55rem 0.6rem; text-align: right; white-space: nowrap; border-bottom: 1px solid rgba(212, 168, 67, 0.1); }
+  .ma-table tr > :first-child { text-align: left; position: sticky; left: 0; background: rgb(var(--l-card, 8, 16, 34)); }
+  .ma-table thead th { font-size: 0.72rem; font-weight: 700; color: rgba(var(--l-gold, 212, 168, 67), 0.9); }
+  .ma-table tbody th { font-weight: 600; }
+  .ma-table a { color: inherit; text-decoration: none; }
+  .ma-table a:hover { color: rgb(var(--l-gold, 212, 168, 67)); }
+  .ma-table .is-top { font-weight: 800; color: rgb(var(--l-gold, 212, 168, 67)); }
   .ma-source { margin: 0; text-align: right; font: 500 0.75rem/1 'DM Sans', sans-serif; color: rgba(var(--l-ink, 200, 210, 220), 0.5); }
 </style>

@@ -32,7 +32,8 @@ import { fetchPlayerPhotos, photoUrl, faceThumbStyle } from "../../utils/galeria
 import "../../styles/player-profile.css";
 import ShotMap from "../../components/analisis/ShotMap.astro";
 import Heatmap from "../../components/analisis/Heatmap.astro";
-import { fetchPlayerShots, fetchPlayerHeatmap } from "../../utils/analisis";
+import { fetchPlayerShots } from "../../utils/analisis";
+import { fetchPlayerMaps } from "../../utils/mapas-jugadora";
 import { fetchPlayerAdvancedMetrics } from "../../utils/metricas-avanzadas";
 
 const { slug } = Astro.params;
@@ -124,9 +125,9 @@ const contract = await fetchPlayerContract(player.id_jugadora);
 const socials = await fetchPlayerSocials(player.id_jugadora);
 const { injuries, isInjured } = await fetchPlayerInjuries(player.id_jugadora);
 const analisisSeason = getCurrentSeason();
-const [seasonShots, seasonHeatmap, advancedMetrics] = await Promise.all([
+const [seasonShots, seasonMaps, advancedMetrics] = await Promise.all([
     fetchPlayerShots(player.id_jugadora, analisisSeason),
-    fetchPlayerHeatmap(player.id_jugadora, analisisSeason),
+    fetchPlayerMaps(player.id_jugadora, analisisSeason),
     fetchPlayerAdvancedMetrics(player.id_jugadora),
 ]);
 const shotGoals = seasonShots.filter((t) => t.resultado === "goal").length;
@@ -812,7 +813,7 @@ const seoDescription = (tco && tco.partidos)
             )}
         </div>
         <div class="content-grid pt-panel" id="panel-rendimiento" role="tabpanel" aria-labelledby="tab-rendimiento" data-panel="rendimiento" hidden>
-            {(seasonShots.length > 0 || seasonHeatmap.length > 0) && (
+            {(seasonShots.length > 0 || seasonMaps.mapas.length > 0) && (
                 <section class="profile-card full-col mfx-framed"><span class="mfx-frame" aria-hidden="true"></span>
                     <h2 class="card-title">ANÁLISIS {analisisSeason}</h2>
                     <div class="card-body player-analysis">
@@ -823,10 +824,10 @@ const seoDescription = (tco && tco.partidos)
                                 <ShotMap tiros={seasonShots} mode="jugadora" />
                             </div>
                         )}
-                        {seasonHeatmap.length > 0 && (
+                        {seasonMaps.mapas.length > 0 && (
                             <div>
-                                <h3 class="pa-title">Mapa de calor</h3>
-                                <Heatmap puntos={seasonHeatmap} />
+                                <h3 class="pa-title">Mapas de juego</h3>
+                                <Heatmap mapas={seasonMaps.mapas} fuente={seasonMaps.fuente} nombre={player.nombre} />
                             </div>
                         )}
                     </div>

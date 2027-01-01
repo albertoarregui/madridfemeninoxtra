@@ -136,6 +136,14 @@ const TYPE_OPTIONS = [
     { value: "xa", label: "Más asistencias esperadas (xA)" },
     { value: "grandes_ocasiones_creadas", label: "Más grandes ocasiones creadas" },
     { value: "conducciones_progresivas", label: "Más conducciones progresivas" },
+    { value: "xgot", label: "Más xG a puerta (xGOT)" },
+    { value: "pases_progresivos", label: "Más pases progresivos" },
+    { value: "conducciones", label: "Más conducciones" },
+    { value: "distancia_conducciones", label: "Más metros conduciendo" },
+    { value: "distancia_conducciones_progresivas", label: "Más metros en conducciones progresivas" },
+    { value: "velocidad_maxima", label: "Mayor velocidad máxima" },
+    { value: "distancia_por90", label: "Más kilómetros por 90'" },
+    { value: "sprints_por90", label: "Más sprints por 90'" },
     { value: "paradas", label: "Más paradas" },
     { value: "goles_evitados", label: "Más goles evitados (porteras)" },
     { value: "tiros_totales", label: "Más tiros totales" },
@@ -176,7 +184,10 @@ const PER90_TYPES = new Set([
     "pases_largo_completados", "regates_completados", "centros_completados", "duelos_suelo_ganados", "duelos_aereos_ganados",
     "entradas", "intercepciones", "despejes", "bloqueos", "recuperaciones", "faltas_recibidas", "faltas_cometidas", "perdidas",
     "grandes_ocasiones_creadas", "conducciones_progresivas", "paradas",
+    "pases_progresivos", "conducciones", "distancia_conducciones", "distancia_conducciones_progresivas",
 ]);
+const PHYSICAL_TYPES = new Set(["velocidad_maxima", "distancia_por90", "sprints_por90"]);
+const PHYSICAL_MIN_MINUTES = 150;
 const PER90_MIN_MINUTES = 450;
 const shortLabel = (label: string) => {
     const s = label.replace(/^(Más veces|Más|Mayor|Mejor|Máximas)\s+/i, "");
@@ -246,6 +257,14 @@ export default function StatsRankings({
             xa: { title: "Asistencias esperadas (xA)", headers: ["Pos", "Jugadora", "xA"], dataKeys: ["xa"], primaryKey: "xa", decimals: 2, icon: <Zap className="text-yellow-400" /> },
             grandes_ocasiones_creadas: { title: "Grandes ocasiones creadas", headers: ["Pos", "Jugadora", "Ocasiones"], dataKeys: ["grandes_ocasiones_creadas"], primaryKey: "grandes_ocasiones_creadas", icon: <Zap className="text-green-400" /> },
             conducciones_progresivas: { title: "Conducciones progresivas", headers: ["Pos", "Jugadora", "Conducciones"], dataKeys: ["conducciones_progresivas"], primaryKey: "conducciones_progresivas", icon: <TrendingUp className="text-emerald-400" /> },
+            xgot: { title: "xG a puerta (xGOT)", headers: ["Pos", "Jugadora", "xGOT"], dataKeys: ["xgot"], primaryKey: "xgot", decimals: 2, icon: <Target className="text-red-500" /> },
+            pases_progresivos: { title: "Pases progresivos", headers: ["Pos", "Jugadora", "Pases"], dataKeys: ["pases_progresivos"], primaryKey: "pases_progresivos", icon: <TrendingUp className="text-blue-400" /> },
+            conducciones: { title: "Conducciones", headers: ["Pos", "Jugadora", "Conducciones"], dataKeys: ["conducciones"], primaryKey: "conducciones", icon: <TrendingUp className="text-emerald-500" /> },
+            distancia_conducciones: { title: "Metros conduciendo", headers: ["Pos", "Jugadora", "Metros"], dataKeys: ["distancia_conducciones"], primaryKey: "distancia_conducciones", round: true, icon: <Activity className="text-emerald-400" /> },
+            distancia_conducciones_progresivas: { title: "Metros en conducciones progresivas", headers: ["Pos", "Jugadora", "Metros"], dataKeys: ["distancia_conducciones_progresivas"], primaryKey: "distancia_conducciones_progresivas", round: true, icon: <Activity className="text-emerald-600" /> },
+            velocidad_maxima: { title: "Velocidad máxima", headers: ["Pos", "Jugadora", "Km/h"], dataKeys: ["velocidad_maxima"], primaryKey: "velocidad_maxima", decimals: 2, icon: <Zap className="text-orange-400" /> },
+            distancia_por90: { title: "Kilómetros por 90 minutos", headers: ["Pos", "Jugadora", "Km/90"], dataKeys: ["distancia_por90"], primaryKey: "distancia_por90", decimals: 2, icon: <Activity className="text-orange-500" /> },
+            sprints_por90: { title: "Sprints por 90 minutos", headers: ["Pos", "Jugadora", "Sprints/90"], dataKeys: ["sprints_por90"], primaryKey: "sprints_por90", decimals: 2, icon: <Zap className="text-orange-500" /> },
             paradas: { title: "Más paradas", headers: ["Pos", "Jugadora", "Paradas"], dataKeys: ["paradas"], primaryKey: "paradas", icon: <Shield className="text-blue-500" /> },
             goles_evitados: { title: "Goles evitados", headers: ["Pos", "Jugadora", "Goles evitados"], dataKeys: ["goles_evitados"], primaryKey: "goles_evitados", decimals: 2, icon: <Shield className="text-green-500" /> },
             goles: { title: "Máximas goleadoras", headers: ["Pos", "Jugadora", "Goles"], dataKeys: ["goles"], primaryKey: "goles", icon: <Target className="text-red-500" /> },
@@ -355,6 +374,7 @@ export default function StatsRankings({
                 'centros_completados', 'centros_totales',
                 'duelos_suelo_ganados', 'duelos_suelo_totales',
                 'duelos_aereos_ganados', 'duelos_aereos_totales',
+                'velocidad_maxima', 'distancia_por90', 'sprints_por90',
             ]);
             expandedRankingsData.forEach(item => {
                 const matchSeason = selectedSeason === "todos" || item.temporada === selectedSeason;
@@ -382,6 +402,7 @@ export default function StatsRankings({
                         duelos_suelo_ganados: 0, duelos_suelo_totales: 0,
                         duelos_aereos_ganados: 0, duelos_aereos_totales: 0,
                         valoracion_sum: 0, valoracion_count: 0,
+                        km_medidos: 0, minutos_km: 0, sprints_medidos: 0,
                         ...Object.fromEntries(config.dataKeys.filter((k: string) => k !== 'display_ratio' && !k.startsWith('porcentaje_')).map((k: string) => [k, 0]))
                     };
                 }
@@ -401,6 +422,10 @@ export default function StatsRankings({
                 p.duelos_aereos_totales += item.duelos_aereos_totales || 0;
                 p.valoracion_sum += item.valoracion || 0;
                 p.valoracion_count += (item as any).valoracion_count || 0;
+                p.km_medidos += item.km_medidos || 0;
+                p.minutos_km += item.minutos_km || 0;
+                p.sprints_medidos += item.sprints_medidos || 0;
+                p.velocidad_maxima = Math.max(p.velocidad_maxima || 0, item.velocidad_maxima || 0);
                 p.games = (p.games || 0) + (Number(item.partidos) || 0);
                 p.partidos_xg = (p.partidos_xg || 0) + (Number((item as any).partidos_xg) || 0);
                 p.mins = (p.mins || 0) + (Number((item as any).minutos) || 0);
@@ -447,6 +472,9 @@ export default function StatsRankings({
                     p.display_ratio = calcRatio(totalG, totalT);
                 } else if (selectedType === "valoracion") {
                     p.valoracion = p.valoracion_count > 0 ? parseFloat((p.valoracion_sum / p.valoracion_count).toFixed(2)) : 0;
+                } else if (selectedType === "distancia_por90" || selectedType === "sprints_por90") {
+                    const total = selectedType === "distancia_por90" ? p.km_medidos : p.sprints_medidos;
+                    p[selectedType] = p.minutos_km >= PHYSICAL_MIN_MINUTES ? total * 90 / p.minutos_km : 0;
                 } else if (selectedType === "goles_generados") {
                     p.goles_generados = (p.goles || 0) + (p.asistencias || 0);
                 }
@@ -471,7 +499,8 @@ export default function StatsRankings({
     useEffect(() => { setVisible(25); }, [selectedType, selectedSeason, selectedCompetition]);
 
     const isCountStat = !currentConfig.isStreak && !currentConfig.isAward
-        && !String(currentConfig.primaryKey).startsWith("porcentaje_") && currentConfig.primaryKey !== "valoracion";
+        && !String(currentConfig.primaryKey).startsWith("porcentaje_") && currentConfig.primaryKey !== "valoracion"
+        && !PHYSICAL_TYPES.has(selectedType);
     const primaryLabel = currentConfig.headers[currentConfig.headers.length - 1];
     const showPer90 = per90 && PER90_TYPES.has(selectedType);
     const formatValue = (player: any) => {
@@ -479,10 +508,10 @@ export default function StatsRankings({
         const value = player[currentConfig.primaryKey];
         if (String(currentConfig.primaryKey).startsWith("porcentaje_")) return `${Number(value).toLocaleString("es-ES", { maximumFractionDigits: 1 })}%`;
         if (currentConfig.primaryKey === "valoracion" || currentConfig.decimals) return Number(value).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        return Number(value).toLocaleString("es-ES");
+        return Number(value).toLocaleString("es-ES", currentConfig.round ? { maximumFractionDigits: 0 } : undefined);
     };
     const perGame = (player: any) => {
-        const games = ["xg", "xa"].includes(currentConfig.primaryKey) ? Number(player.partidos_xg) || 0 : Number(player.games) || 0;
+        const games = ["xg", "xa", "xgot"].includes(currentConfig.primaryKey) ? Number(player.partidos_xg) || 0 : Number(player.games) || 0;
         if (!games) return "—";
         return (Number(player[currentConfig.primaryKey]) / games).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     };

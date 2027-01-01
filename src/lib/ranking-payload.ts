@@ -12,6 +12,8 @@ export const RANKING_VALUE_KEYS = [
     "recuperaciones", "valoracion", "valoracion_count", "perdidas", "fueras_juego",
     "regateada", "faltas_recibidas", "faltas_cometidas",
     "xg", "xa", "grandes_ocasiones_creadas", "paradas", "goles_evitados", "conducciones_progresivas", "partidos_xg",
+    "xgot", "conducciones", "distancia_conducciones", "distancia_conducciones_progresivas", "pases_progresivos",
+    "km_medidos", "minutos_km", "sprints_medidos", "velocidad_maxima",
 ] as const;
 
 export type RankingValueKey = typeof RANKING_VALUE_KEYS[number];

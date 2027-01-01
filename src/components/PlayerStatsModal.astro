@@ -39,7 +39,7 @@
                 <div class="pm-stats-grid" id="pm-stats-grid"></div>
             </div>
             <div class="pm-footer">
-                <p>Estadísticas proporcionadas por Sofascore y procesadas por el equipo de análisis de Madrid Femenino Xtra.</p>
+                <p>Estadísticas proporcionadas por Sofascore y Woso Underground y procesadas por el equipo de análisis de Madrid Femenino Xtra.</p>
             </div>
         </div>
     </div>
@@ -137,6 +137,20 @@
             { label: "Faltas Recibidas", val: stats.faltas_recibidas },
             { label: "Faltas Cometidas", val: stats.faltas_cometidas },
         ];
+        const num = (v, d, unit) => v === undefined || v === null || Number(v) === 0 ? null
+            : Number(v).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d }) + (unit || "");
+        const advanced = [
+            { label: "xG", val: num(stats.xg, 2) },
+            { label: "xG a Puerta", val: num(stats.xgot, 2) },
+            { label: "xA", val: num(stats.xa, 2) },
+            { label: "Conducciones", val: stats.conducciones },
+            { label: "Cond. Progresivas", val: stats.conducciones_progresivas },
+            { label: "Metros Conduciendo", val: num(stats.distancia_conducciones, 0, " m") },
+            { label: "Distancia", val: num(stats.distancia_km, 2, " km") },
+            { label: "Sprints", val: stats.sprints },
+            { label: "Velocidad Máxima", val: num(stats.velocidad_maxima, 1, " km/h") },
+        ].filter((m) => m.val);
+        metrics.push(...advanced);
         pmStatsGrid.innerHTML = "";
         metrics.forEach((m) => {
             const hasData = m.val !== undefined && m.val !== null && m.val !== "" && m.val !== "0/0" && m.val !== 0;

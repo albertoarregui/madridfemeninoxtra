@@ -18,7 +18,16 @@ const STATS = [
     { value: "intercepciones", label: "Intercepciones" },
     { value: "despejes", label: "Despejes" },
     { value: "valoracion", label: "Valoración" },
+    { value: "xg", label: "Goles esperados (xG)" },
+    { value: "xa", label: "Asistencias esperadas (xA)" },
+    { value: "conducciones_progresivas", label: "Conducciones progresivas" },
+    { value: "distancia_conducciones", label: "Metros conduciendo" },
+    { value: "distancia_km", label: "Kilómetros" },
+    { value: "sprints", label: "Sprints" },
+    { value: "velocidad_maxima", label: "Velocidad máxima" },
 ];
+const DECIMALS: { [stat: string]: number } = { valoracion: 1, xg: 2, xa: 2, distancia_conducciones: 0, distancia_km: 2, velocidad_maxima: 2 };
+const UNITS: { [stat: string]: string } = { distancia_conducciones: " m", distancia_km: " km", velocidad_maxima: " km/h" };
 const COMP_ORDER = ["Primera Iberdrola", "Liga F", "UWCL", "Copa de la Reina", "Supercopa de España", "Amistosos"];
 
 interface MatchInfo { slug: string; fecha: string; rival: string; local: boolean; gf: number; gc: number; competicion: string; temporada: string }
@@ -78,7 +87,7 @@ export default function MatchRecordsRanking({ initialStat = "goles", playerImage
     ];
     const statLabel = STATS.find((s) => s.value === stat)?.label || "";
     const shown = (records || []).slice(0, visible);
-    const fmt = (v: number) => (stat === "valoracion" ? v.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : v.toLocaleString("es-ES"));
+    const fmt = (v: number) => `${v.toLocaleString("es-ES", stat in DECIMALS ? { minimumFractionDigits: DECIMALS[stat], maximumFractionDigits: DECIMALS[stat] } : undefined)}${UNITS[stat] ?? ""}`;
     const seasonLabel = season === "todos" ? "Todas las temporadas" : season;
     const compLabel = compPills.find((c) => c.value === competition)?.label || competition;
 
@@ -117,7 +126,7 @@ export default function MatchRecordsRanking({ initialStat = "goles", playerImage
 
             <div className="rk-card mfx-corners">
                 <div className="rk-head">
-                    <h2>Más {statLabel.toLowerCase()} en un partido</h2>
+                    <h2>{stat === "velocidad_maxima" ? "Mayor velocidad máxima" : `Más ${/xG|xA/.test(statLabel) ? statLabel.charAt(0).toLowerCase() + statLabel.slice(1) : statLabel.toLowerCase()}`} en un partido</h2>
                     <p>{seasonLabel} · {compLabel}</p>
                 </div>
                 {records === null ? (

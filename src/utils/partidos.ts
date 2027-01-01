@@ -1,3 +1,4 @@
+import { distanciaFiable, velocidadFiable } from "../lib/datos-fisicos";
 import { cachear, TTL } from './cache';
 import { getAssetUrl } from './assets';
 import { getRivalShieldUrl } from './rivales';
@@ -421,7 +422,9 @@ export const MATCH_LINEUP_SQL = `
                 e.fueras_juego, e.regates_completados, e.regates_totales, e.perdidas, e.entradas,
                 e.intercepciones, e.bloqueos, e.despejes, e.regateada,
                 e.duelos_suelo_ganados, e.duelos_suelo_totales, e.duelos_aereos_ganados, e.duelos_aereos_totales,
-                e.faltas_recibidas, e.faltas_cometidas
+                e.faltas_recibidas, e.faltas_cometidas,
+                e.xg, e.xa, e.xgot, e.conducciones, e.conducciones_progresivas, e.distancia_conducciones,
+                e.distancia_km, e.sprints, e.velocidad_maxima
             FROM alineaciones a
             LEFT JOIN estadisticas_jugadoras e ON e.id_partido = a.id_partido AND e.id_jugadora = a.id_jugadora
             LEFT JOIN jugadoras j ON a.id_jugadora = j.id_jugadora
@@ -518,7 +521,16 @@ export function mapLineupRows(rows: readonly any[]): any[] {
                 duelos_aereos_ganados: row.duelos_aereos_ganados,
                 duelos_aereos_totales: row.duelos_aereos_totales,
                 faltas_recibidas: row.faltas_recibidas,
-                faltas_cometidas: row.faltas_cometidas
+                faltas_cometidas: row.faltas_cometidas,
+                xg: row.xg,
+                xa: row.xa,
+                xgot: row.xgot,
+                conducciones: row.conducciones,
+                conducciones_progresivas: row.conducciones_progresivas,
+                distancia_conducciones: row.distancia_conducciones,
+                distancia_km: distanciaFiable(row.distancia_km, row.minutos_jugados) ? row.distancia_km : null,
+                sprints: distanciaFiable(row.distancia_km, row.minutos_jugados) ? row.sprints : null,
+                velocidad_maxima: velocidadFiable(row.velocidad_maxima) ? row.velocidad_maxima : null
             }
         };
     });
@@ -567,7 +579,9 @@ export const MATCH_SUBSTITUTIONS_SQL = `
                 e.fueras_juego, e.regates_completados, e.regates_totales, e.perdidas, e.entradas,
                 e.intercepciones, e.bloqueos, e.despejes, e.regateada,
                 e.duelos_suelo_ganados, e.duelos_suelo_totales, e.duelos_aereos_ganados, e.duelos_aereos_totales,
-                e.faltas_recibidas, e.faltas_cometidas
+                e.faltas_recibidas, e.faltas_cometidas,
+                e.xg, e.xa, e.xgot, e.conducciones, e.conducciones_progresivas, e.distancia_conducciones,
+                e.distancia_km, e.sprints, e.velocidad_maxima
             FROM alineaciones a
             LEFT JOIN estadisticas_jugadoras e ON e.id_partido = a.id_partido AND e.id_jugadora = a.id_jugadora
             LEFT JOIN jugadoras j ON a.id_jugadora = j.id_jugadora
@@ -662,7 +676,16 @@ export function mapSubstitutionRows(rows: readonly any[]): any[] {
                     duelos_aereos_ganados: row.duelos_aereos_ganados,
                     duelos_aereos_totales: row.duelos_aereos_totales,
                     faltas_recibidas: row.faltas_recibidas,
-                    faltas_cometidas: row.faltas_cometidas
+                    faltas_cometidas: row.faltas_cometidas,
+                    xg: row.xg,
+                    xa: row.xa,
+                    xgot: row.xgot,
+                    conducciones: row.conducciones,
+                    conducciones_progresivas: row.conducciones_progresivas,
+                    distancia_conducciones: row.distancia_conducciones,
+                    distancia_km: distanciaFiable(row.distancia_km, row.minutos_jugados) ? row.distancia_km : null,
+                    sprints: distanciaFiable(row.distancia_km, row.minutos_jugados) ? row.sprints : null,
+                    velocidad_maxima: velocidadFiable(row.velocidad_maxima) ? row.velocidad_maxima : null
                 }
             };
         };

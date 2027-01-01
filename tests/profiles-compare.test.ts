@@ -27,7 +27,7 @@ test("el comparador genérico lee cada tipo de una sola consulta en caché", () 
 });
 
 test("rankings en un partido: datos en caché diaria y respuesta cacheada en el CDN", () => {
-    assert.match(read("src/utils/match-records.ts"), /cached\("rankings:match-records:v1", DAY/);
+    assert.match(read("src/utils/match-records.ts"), /cached\("rankings:match-records:v2", DAY/);
     assert.match(read("src/pages/api/rankings-partido.ts"), /sMaxage: 86400/);
     assert.match(read("src/components/StatsRankings.tsx"), /En un partido/);
 });

@@ -1,6 +1,7 @@
 import { cached } from "./cache";
 import { cacheTags } from "../lib/cache-tags";
 import { slugify } from "./players";
+import { distanciaFiableSql, velocidadFiableSql } from "../lib/datos-fisicos";
 import { slugify as matchSlugify } from "./partidos";
 import { competitionDisplayName } from "./competiciones";
 
@@ -20,6 +21,13 @@ export const MATCH_STATS = [
     { value: "intercepciones", label: "Intercepciones" },
     { value: "despejes", label: "Despejes" },
     { value: "valoracion", label: "Valoración" },
+    { value: "xg", label: "Goles esperados (xG)" },
+    { value: "xa", label: "Asistencias esperadas (xA)" },
+    { value: "conducciones_progresivas", label: "Conducciones progresivas" },
+    { value: "distancia_conducciones", label: "Metros conduciendo" },
+    { value: "distancia_km", label: "Kilómetros" },
+    { value: "sprints", label: "Sprints" },
+    { value: "velocidad_maxima", label: "Velocidad máxima" },
 ] as const;
 
 export type MatchStat = (typeof MATCH_STATS)[number]["value"];
@@ -34,6 +42,8 @@ interface Dataset {
 
 const OFICIALES = new Set(["Liga F", "Primera Iberdrola", "UWCL", "Copa de la Reina", "Supercopa de España"]);
 const RM = /real madrid/i;
+
+const KM_OK = distanciaFiableSql('ej.distancia_km', 'al.minutos_jugados');
 
 async function load(): Promise<Dataset> {
     const { getPlayersDbClient } = await import("../db/client");
@@ -63,13 +73,18 @@ async function load(): Promise<Dataset> {
             COALESCE(g.n, 0) AS goles, COALESCE(a.n, 0) AS asistencias,
             ej.tiros_totales, ej.tiros_puerta, ej.pases_clave, ej.pases_completados, ej.regates_completados,
             ej.toques, COALESCE(ej.duelos_suelo_ganados, 0) + COALESCE(ej.duelos_aereos_ganados, 0) AS duelos_ganados,
-            ej.recuperaciones, ej.entradas, ej.intercepciones, ej.despejes, ej.valoracion
+            ej.recuperaciones, ej.entradas, ej.intercepciones, ej.despejes, ej.valoracion,
+            ej.xg, ej.xa, ej.conducciones_progresivas, ej.distancia_conducciones,
+            CASE WHEN ${KM_OK} THEN ej.distancia_km END AS distancia_km,
+            CASE WHEN ${KM_OK} THEN ej.sprints END AS sprints,
+            CASE WHEN ${velocidadFiableSql('ej.velocidad_maxima')} THEN ej.velocidad_maxima END AS velocidad_maxima
         FROM base b
         JOIN played pl ON pl.id_partido = b.id_partido
         JOIN jugadoras j ON j.id_jugadora = b.id
         LEFT JOIN g ON g.id_partido = b.id_partido AND g.id = b.id
         LEFT JOIN a ON a.id_partido = b.id_partido AND a.id = b.id
         LEFT JOIN estadisticas_jugadoras ej ON ej.id_partido = b.id_partido AND ej.id_jugadora = b.id
+        LEFT JOIN alineaciones al ON al.id_partido = b.id_partido AND al.id_jugadora = b.id
     `);
 
     const data: Dataset = { matches: {}, players: {}, rows: [] };
@@ -103,7 +118,7 @@ async function load(): Promise<Dataset> {
 
 const DAY = 24 * 60 * 60 * 1000;
 const dataset = () =>
-    cached("rankings:match-records:v1", DAY, load, { tags: [cacheTags.rankings, cacheTags.statistics] });
+    cached("rankings:match-records:v2", DAY, load, { tags: [cacheTags.rankings, cacheTags.statistics] });
 
 export interface MatchRecord {
     nombre: string; slug: string; value: number;
